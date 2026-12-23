@@ -9,10 +9,6 @@
 }
 
 .score-editor:not(.is-fullscreen) {
-    .score-footer {
-        transform: none;
-    }
-
     @media (max-width: 360px) {
         .score-view-controls { gap: 4px; }
         .score-control-group { gap: 1px; }
@@ -26,6 +22,20 @@
     --score-controls-bottom: max(var(--webapp-navigation-bottom), calc(8px + var(--playlist-player-height, 0px)));
 }
 
+.score-editor.is-fullscreen .score-footer {
+    --webapp-navigation-bottom: var(--score-controls-bottom);
+}
+
+.webapp-navigation,
+.score-editor.is-fullscreen .score-footer {
+    transition: transform 220ms ease;
+
+    &.is-scrolled-away {
+        transform: translateY(calc(100% + var(--webapp-navigation-bottom) + 16px));
+        pointer-events: none;
+    }
+}
+
 .webapp-navigation {
     --webapp-navigation-selected: #e4e4e4;
     position: fixed;
@@ -36,7 +46,6 @@
     border-radius: var(--radius-pill);
     background: var(--color-surface);
     box-shadow: var(--shadow-dropdown);
-    transition: transform 220ms ease;
 
     @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
         background: rgba(255, 255, 255, 0.82);
@@ -49,11 +58,6 @@
         background: var(--color-surface);
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
-    }
-
-    &.is-scrolled-away {
-        transform: translateY(calc(100% + var(--webapp-navigation-bottom) + 16px));
-        pointer-events: none;
     }
 
     &--preview {
@@ -127,6 +131,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .score-editor.is-fullscreen .score-footer,
     .webapp-navigation,
     .webapp-navigation .menu-link { transition: none; }
 }

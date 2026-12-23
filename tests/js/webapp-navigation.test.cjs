@@ -9,7 +9,16 @@ function setup(controlsHeight, player) {
         addEventListener: (name, callback) => { menuEvents[name] = callback; },
         getBoundingClientRect: () => ({height}),
         classList: {toggle(name, on) { if (on) classes.add(name); else classes.delete(name); }}};
-    const controls = controlsHeight === undefined ? null : {getBoundingClientRect: () => ({height: controlsHeight})};
+    const scoreEvents = {}, controlsEvents = {}, controlsClasses = new Set();
+    const editor = {scrollTop: 0, scrollHeight: 1500, clientHeight: 800,
+        fullscreen: false, classList: {contains: name => name === 'is-fullscreen' && editor.fullscreen},
+        addEventListener: (name, callback) => { scoreEvents[name] = callback; }};
+    const controls = controlsHeight === undefined ? null : {
+        closest: selector => selector === '.score-editor' ? editor : null,
+        getBoundingClientRect: () => ({height: controlsHeight}),
+        addEventListener: (name, callback) => { controlsEvents[name] = callback; },
+        querySelector: selector => selector === '.score-metronome-panel:not([hidden])' && controls.metronomeOpen,
+        classList: {toggle(name, on) { if (on) controlsClasses.add(name); else controlsClasses.delete(name); }}};
     const doc = {activeElement: null, documentElement: {scrollHeight: 4800, style: {setProperty(name, value) { values[name] = value; }}},
         querySelector: selector => selector === '[data-webapp-navigation]' ? menu : selector === '.score-editor .score-footer' ? controls : selector === '[data-playlist-player]' ? player : (pinned ? {} : null),
         getElementById: () => null, addEventListener: (name, callback) => { documentEvents[name] = callback; }};
@@ -22,8 +31,11 @@ function setup(controlsHeight, player) {
             observe(target) { target.notify = this.callback; }
         }};
     const api = init(win);
-    return {win, doc, menu, api, mobile, events, menuEvents, documentEvents, values, frames,
+    return {win, doc, menu, api, mobile, events, menuEvents, documentEvents, values, frames, controls, controlsEvents,
         hidden: () => classes.has('is-scrolled-away'),
+        controlsHidden: () => controlsClasses.has('is-scrolled-away'),
+        fullscreen(on) { editor.fullscreen = on; editor.notify(); },
+        scrollScore(y, ms = 16) { clock += ms; editor.scrollTop = y; scoreEvents.scroll(); frames.splice(0).forEach(callback => callback()); },
         pin: value => { pinned = value; },
         dimensions: (h, b) => { height = h; bottom = b; api.measure(); },
         controlsHeight: value => { controlsHeight = value; api.measure(); },
@@ -41,6 +53,48 @@ function main() {
     assert.strictEqual(score.values['--score-controls-space'], '128px', 'A hidden score tab retains its last visible clearance.');
     score.documentEvents['shown.bs.tab']();
     assert(!score.hidden(), 'Switching tabs restores navigation after mobile scrolling.');
+
+    for (const mobile of [true, false]) {
+        const reader = setup(mobile ? 108 : 68);
+        reader.mobile.matches = mobile;
+        reader.scroll(500);
+        assert(!reader.controlsHidden(), 'Normal page scrolling leaves the score controls visible.');
+        reader.fullscreen(true);
+        assert(!reader.hidden() && !reader.controlsHidden(), 'Full screen starts with a fresh scroll position.');
+        reader.scrollScore(120);
+        assert(reader.controlsHidden() && !reader.hidden(), 'A fast scroll in the score hides only its footer.');
+        reader.events.resize();
+        reader.scrollScore(113);
+        assert(reader.controlsHidden(), 'Resizing and small reversals keep the footer hidden.');
+        reader.scrollScore(112);
+        assert(!reader.controlsHidden(), 'The same eight-pixel reversal reveals the footer.');
+        for (let y = 120; y <= 200; y += 10) reader.scrollScore(y, 100);
+        assert(!reader.controlsHidden(), 'Slow reading keeps the footer visible.');
+        reader.scrollScore(700);
+        reader.scrollScore(750); reader.scrollScore(700);
+        assert(reader.controlsHidden(), 'Overscroll is clamped to the score, independently of the page.');
+        reader.doc.activeElement = {matches: selector => selector === ':focus-visible'};
+        reader.controlsEvents.focusin({target: reader.doc.activeElement});
+        assert(!reader.controlsHidden(), 'Keyboard focus reveals hidden score controls.');
+        reader.scrollScore(200); reader.scrollScore(320);
+        assert(!reader.controlsHidden(), 'Keyboard focus keeps score controls visible.');
+        reader.fullscreen(false);
+        reader.controlsEvents.pointerdown();
+        reader.fullscreen(true);
+        reader.scrollScore(420);
+        assert(reader.controlsHidden(), 'Clicking the same button after Escape clears the keyboard pin.');
+        reader.scrollScore(400);
+        reader.controls.metronomeOpen = true;
+        reader.scrollScore(500);
+        assert(!reader.controlsHidden(), 'The open metronome stays accessible.');
+        reader.controls.metronomeOpen = false;
+        reader.scrollScore(560);
+        assert(reader.controlsHidden());
+        reader.fullscreen(false);
+        assert(!reader.controlsHidden(), 'Leaving full screen restores the footer immediately.');
+        reader.scroll(580);
+        assert.strictEqual(reader.hidden(), mobile, 'Only the mobile page menu hides after full screen.');
+    }
 
     const player = {hidden: false};
     const listening = setup(undefined, player);
@@ -90,7 +144,7 @@ function main() {
     app.events.scroll(); app.events.scroll();
     assert.strictEqual(app.frames.length, 1, 'Scroll work is coalesced into one frame.');
     assert.strictEqual(init({document: {querySelector: () => null}}), undefined);
-    console.log('Passed: floating navigation speed/direction, jitter, overscroll, focus, overlays, safe areas, restoration and responsive spacing.');
+    console.log('Passed: floating navigation and full-screen score scrolling, jitter, overscroll, focus, overlays, safe areas, restoration and responsive spacing.');
 }
 
 module.exports = main;

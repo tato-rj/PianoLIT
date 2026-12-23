@@ -1,5 +1,11 @@
 # PianoLIT code review — 2026-09-22
 
+### 2026-12-22 — Hide score controls while scrolling down in full screen (P3, implemented locally)
+
+- The full-screen score scrolls inside the editor, so the window scroll listener missed it. `components/webapp-navigation.js` now applies the existing menu thresholds to the editor at every width in full screen. Leaving full screen restores the footer and resumes tracking the page.
+- `_webapp-navigation.scss` shares the menu's 220 ms slide and reduced-motion rule with the footer. `_score-editor.scss` centers the footer with auto margins so the slide stays vertical. Keyboard focus and the open metronome keep controls visible. The annotation tools, normal score view and mobile APIs retain their behavior.
+- `tests/js/webapp-navigation.test.cjs`, the score and player checks, and 27 isolated PHP tests passed. Chrome and WebKit checked the rendered editor with a simulated score at 390, 1024 and 1440 px, including Escape, reentry, audio clearance and reduced motion. The full JavaScript run stops in `admin-subdomain.js` because its TinyMCE fixture lacks `document`, also reproduced on the original revision. Physical phone verification and deployment remain pending.
+
 ### 2026-11-17 — Keep admins signed in after the idle session expires (P2)
 
 - Chrome retained a parent-domain admin remember cookie and a newer host-only cookie under the same name. A disposable Chrome profile sent the older cookie first. With an expired session and a stale older cookie, the original admin guard redirected a protected request to login.

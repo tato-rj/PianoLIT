@@ -9,7 +9,10 @@
     menu.dataset.navigationReady = 'true';
     const mobile = win.matchMedia('(max-width: 991.98px)');
     const scoreControls = doc.querySelector('.score-editor .score-footer');
+    const score = scoreControls && scoreControls.closest('.score-editor');
     const player = doc.querySelector('[data-playlist-player]');
+    let fullscreen = false;
+    let focusedControl = null;
     let hidden = false;
     let space = -1;
     let direction = 0;
@@ -20,8 +23,23 @@
 
     // Clamp iOS rubber-band scrolling at both ends before deciding direction.
     function scrollY() {
-        const end = Math.max(0, doc.documentElement.scrollHeight - win.innerHeight);
-        return Math.max(0, Math.min(win.scrollY || 0, end));
+        const area = fullscreen ? score : doc.documentElement;
+        const end = Math.max(0, area.scrollHeight - (fullscreen ? score.clientHeight : win.innerHeight));
+        const y = fullscreen ? score.scrollTop : win.scrollY;
+        return Math.max(0, Math.min(y || 0, end));
+    }
+
+    function syncFullscreen() {
+        const active = score.classList.contains('is-fullscreen');
+        if (active === fullscreen) return;
+        // Restore the old bar before switching to the other scroll position.
+        setHidden(false);
+        fullscreen = active;
+        reveal();
+    }
+
+    function canHide() {
+        return fullscreen || mobile.matches;
     }
 
     function reveal() {
@@ -34,11 +52,11 @@
     function setHidden(next) {
         if (hidden === next) return;
         hidden = next;
-        menu.classList.toggle('is-scrolled-away', hidden);
+        (fullscreen ? scoreControls : menu).classList.toggle('is-scrolled-away', hidden);
     }
 
     function measure() {
-        if (!mobile.matches) reveal();
+        if (!canHide()) reveal();
         if (scoreControls) {
             const controlsHeight = scoreControls.getBoundingClientRect().height;
             // Hidden tabs report zero; keep the last visible measurement.
@@ -53,7 +71,10 @@
     }
 
     function pinned() {
-        if (menu.contains(doc.activeElement)) return true;
+        if (fullscreen) {
+            if (focusedControl && focusedControl === doc.activeElement) return true;
+            if (scoreControls.querySelector('.score-metronome-panel:not([hidden])')) return true;
+        } else if (menu.contains(doc.activeElement)) return true;
         if (doc.querySelector('.account-page--prepared, .modal.show, .modal.showing, .offcanvas.show, .offcanvas.showing')) return true;
         const popup = doc.getElementById('bottom-popup');
         return popup && win.getComputedStyle(popup).display !== 'none';
@@ -68,7 +89,7 @@
         if (now - lastTime > 180) direction = travel = 0;
         lastY = y;
         lastTime = now;
-        if (!mobile.matches || y <= 32 || pinned()) { reveal(); return; }
+        if (!canHide() || y <= 32 || pinned()) { reveal(); return; }
         if (!delta) return;
         const nextDirection = delta > 0 ? 1 : -1;
         if (nextDirection !== direction) { direction = nextDirection; travel = 0; }
@@ -77,14 +98,26 @@
         if (direction > 0 && travel >= 48 && delta / elapsed >= 0.45 && y > 96) setHidden(true);
     }
 
-    win.addEventListener('scroll', () => {
+    function onScroll() {
         if (frame === null) frame = win.requestAnimationFrame(update);
-    }, {passive: true});
+    }
+    win.addEventListener('scroll', onScroll, {passive: true});
     win.addEventListener('resize', measure, {passive: true});
     win.addEventListener('pageshow', () => { reveal(); measure(); });
     menu.addEventListener('focusin', reveal);
     ['show.bs.offcanvas', 'hidden.bs.offcanvas', 'show.bs.modal', 'hidden.bs.modal'].forEach(name => doc.addEventListener(name, reveal));
-    if (scoreControls) doc.addEventListener('shown.bs.tab', () => { reveal(); measure(); });
+    if (score) {
+        syncFullscreen();
+        new win.MutationObserver(syncFullscreen).observe(score, {attributes: true, attributeFilter: ['class']});
+        score.addEventListener('scroll', onScroll, {passive: true});
+        // Chrome can retain keyboard focus when the same button is clicked after Escape.
+        scoreControls.addEventListener('pointerdown', () => { focusedControl = null; });
+        scoreControls.addEventListener('focusin', event => {
+            focusedControl = event.target.matches(':focus-visible') ? event.target : null;
+            reveal();
+        });
+        doc.addEventListener('shown.bs.tab', () => { reveal(); measure(); });
+    }
     if (player && win.MutationObserver) {
         new win.MutationObserver(() => { if (player.hidden) reveal(); })
             .observe(player, {attributes: true, attributeFilter: ['hidden']});
