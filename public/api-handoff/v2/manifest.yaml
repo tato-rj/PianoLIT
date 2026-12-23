@@ -1,6 +1,6 @@
 schema_version: 1
-revision: 2026-11-17.1
-updated_on: '2026-11-17'
+revision: 2026-12-23.1
+updated_on: '2026-12-23'
 title: PianoLIT iOS v2 handoff
 status: draft
 purpose: Development instructions for the backend and iOS teams; not app runtime configuration.
@@ -30,7 +30,10 @@ runtime:
     new piece duration field is implemented locally. Production deployment and duration
     backfill are pending. Explore feed and filtered results were production verified
     on 2026-11-17, including the legacy route, bearer errors, tag matches, highlights
-    ordering and Harmony access through piece detail. Native acceptance remains pending.'
+    ordering and Harmony access through piece detail. Native acceptance remains pending.
+    Score annotation reads and writes plus piece permission flags were production
+    verified on 2026-12-23. Synthetic account, token and annotation rows were rolled
+    back. Device acceptance remains pending.'
 entrypoints:
   instructions: README.md
   foundations: foundations.yaml
@@ -49,10 +52,12 @@ entrypoints:
   collections_examples: examples/collections.md
   explore: screens/explore.yaml
   explore_examples: examples/explore.md
+  score_annotations: screens/score-annotations.yaml
+  score_annotation_examples: examples/score-annotations.md
 files:
 - path: README.md
-  bytes: 11475
-  sha256: 7255de5bebe8922b89a48b61d261ac821fa681b535edf4cf021ba93d6a690855
+  bytes: 11857
+  sha256: 1ffa8e469a3e342699067bb52c2478f6c855670607055a6eff9d79589bce1361
 - path: foundations.yaml
   bytes: 5830
   sha256: f5dd95d5709a522f35a7e44959ca7917c6510590e7a35438744b1625bea3bd2e
@@ -60,8 +65,8 @@ files:
   bytes: 10384
   sha256: 3a26ddf1df6e7fdc7e992d2d629b57cd6ae7a16cd75763c7f20291165a28ebe0
 - path: openapi.yaml
-  bytes: 94062
-  sha256: 5c69bdbf5973fff20ad26bd98ed9cecd2259292217bc76278f80938fb3947fbd
+  bytes: 106850
+  sha256: b8c64bd89b2c7bea6a0a156def403caaf00ffbaa4cb557e76698c386aac82ea7
 - path: design.yaml
   bytes: 2740
   sha256: 094fef76502c95677b0f36acb9045d3930633257ee93192184b02ce896dbe330
@@ -78,8 +83,8 @@ files:
   bytes: 183
   sha256: 28b67a3a1694e2f2e92c75066870b0d385e149b2fad0e335545de84f038510e6
 - path: examples/PianoLITV2Client.swift
-  bytes: 23947
-  sha256: 111f40fa16a695bad38533f25863d7e14495ba565034267e3b83295a4e7096bd
+  bytes: 28428
+  sha256: de37cfcce9414a331aac984a60b40cb6aa267d13516e74ef64b0b03a53273d92
 - path: screens/find-my-match.yaml
   bytes: 4284
   sha256: f673b463d8b521c1a5e225c5904fa9b914444b1753c82de8d2bcd802e90a11c2
@@ -93,17 +98,17 @@ files:
   bytes: 5928
   sha256: 58cbef35113e5af7ed0022aec1e5fdf1f34211feea84d9f9c841138da1a0eb14
 - path: screens/piece.yaml
-  bytes: 5085
-  sha256: 89c720a7fc510166e6329777d8de5b073119ed9e021338cc5052882564546426
+  bytes: 5195
+  sha256: a38f519b9fac77946a2af3b75decc93fb7da146edc5a907eee5cf9dd8e023c7b
 - path: examples/piece.md
-  bytes: 6844
-  sha256: f1cca0499fc32ce290bd118b5fe4d530bac8f99dedd4808cc3684ecaec2b9d89
+  bytes: 7277
+  sha256: ab9f75f012f6065271b17bf7352f60817ced7fa159cd0d833ab04acfabe41703
 - path: fixtures/piece-full.json
-  bytes: 12972
-  sha256: f6f6067b6c88b85402929fde47f286f9f826d9ec11e593b441a4f10162d933f2
+  bytes: 13044
+  sha256: c7d496b31ac8b79c007fdfaa7e6bf4ad6928c5f8d91df4523807516524f8bca3
 - path: fixtures/piece-blocked.json
-  bytes: 12694
-  sha256: 9ad9cbcb464ca96b86eceae21944ddc7554748fc35c98be01d9d118dc3c8ff30
+  bytes: 12769
+  sha256: b7e1a749a2bbacb848c4dfba765fc1907d01a757f343a875165205f1b7f5b4de
 - path: screens/favorite-folders.yaml
   bytes: 3238
   sha256: bfd38805ee3a4e4d9943d04cc27b76d9b23735cfecb274307223de9fe9cf499d
@@ -149,6 +154,30 @@ files:
 - path: fixtures/explore-pieces.json
   bytes: 1831
   sha256: 5d5bc0ab91d136812e708eefbecbd0e2ed3d77ee3fc5ee659fd5c3d0fb314774
+- path: screens/score-annotations.yaml
+  bytes: 2376
+  sha256: 820e59ac59fe820b97918507c111a609f4f202037c33424eeba1fad1fe4d743c
+- path: examples/score-annotations.md
+  bytes: 10470
+  sha256: 46e0008f4a587288919ac5767591241cf663240888ac127c599d9e50294c3df9
+- path: fixtures/score-annotations-empty.json
+  bytes: 129
+  sha256: 186bf6a439d49961a9be70b7982f9ec643decee82c5a23545885fa57fbfc4504
+- path: fixtures/score-annotations-save.json
+  bytes: 892
+  sha256: ec71d6a53b34d222dcace1045c3f9ee05f2e8ab9d68397f74e833752a67eee62
+- path: fixtures/score-annotations-saved.json
+  bytes: 112
+  sha256: 1e300ebc6b2aef2314db999d4a8a9f0e0de52ab3441c7009e57f1c07997aee0c
+- path: fixtures/score-annotations-full.json
+  bytes: 944
+  sha256: c48b1b480e233bd0e967c032c82e63813f6e5f74414fe1dda4a6f98282cf0fad
+- path: fixtures/score-annotations-clear.json
+  bytes: 167
+  sha256: 7b96e190815c383f8a70aacc61ade05c257b5dea970fbc4bcf90a5053e1b602a
+- path: fixtures/score-annotations-conflict.json
+  bytes: 249
+  sha256: c1e77d75e42d349f4de0939f487443ccbf2378cf469c13b59134f7dbb27ca02d
 features:
 - id: foundations
   document: foundations.yaml
@@ -201,6 +230,14 @@ features:
   depends_on:
   - foundations
   - piece
+- id: score_annotations
+  document: screens/score-annotations.yaml
+  status: draft
+  backend_status: production_verified
+  ios_status: pending_integration
+  depends_on:
+  - foundations
+  - piece
 consumer_rules:
 - Read README.md, the concrete OpenAPI operations and examples/PianoLITV2Client.swift
   for the connection procedure.
@@ -232,7 +269,19 @@ consumer_rules:
   and removed Follow a path flow.
 - For the native Explore tab use GET /explore and GET /explore/pieces with the same
   bearer. Follow typed targets and resolve Harmony playback through piece detail.
+- Use GET and PUT /pieces/{piece}/score/annotations only for an eligible score. Keep
+  the account, piece, score version, fingerprint and revision together. Follow examples/score-annotations.md
+  for conflicts and export permissions.
 changelog:
+- revision: 2026-12-23.1
+  changes:
+  - Shared score annotations and optimistic revisions across the web editor and native
+    v2 bearer session.
+  - Enabled annotations_supported for full internal scores and added can_download
+    and can_print.
+  - Added the Swift PDF fingerprint helper, annotation models and methods, error handling
+    guidance and synthetic fixtures.
+  - Verified the backend in production. Native device acceptance remains pending.
 - revision: 2026-11-17.1
   changes:
   - Added authenticated Explore feed and paginated tag and highlights results.
@@ -336,4 +385,4 @@ changelog:
   - Established the handoff format, shared API proposals and compatibility boundaries.
   - Inventoried Discover against the current web implementation.
   - No runtime endpoints, migrations, Swift changes or deployment in this revision.
-base_path: revisions/2026-11-17.1/
+base_path: revisions/2026-12-23.1/

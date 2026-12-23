@@ -2,6 +2,8 @@
 // Keep the existing login screen. Replace its network call with signIn(),
 // then fetch discover(). Store no password or bearer credential in UserDefaults.
 import Foundation
+import CoreGraphics
+import CryptoKit
 import Security
 
 struct V2User: Codable, Sendable {
@@ -312,6 +314,81 @@ struct V2ExplorePieces: Decodable, Sendable {
     let next_page: Int?
 }
 
+// Bind queued work to the account and original PDF that opened the editor.
+// accountID is a local guard only. It never goes into a request.
+struct V2ScoreIdentity: Sendable {
+    let accountID: String
+    let pieceID: String
+    let score: String
+    let fingerprint: String
+
+    init(accountID: String, detail: V2PieceDetail, originalPDF: Data) throws {
+        let media = detail.media.score
+        guard detail.account.annotations_supported, media.mode == "full",
+              media.pdf_url != nil, let version = media.version else {
+            throw V2ClientError.invalidResponse
+        }
+        self.accountID = accountID
+        pieceID = detail.piece.id
+        score = version
+        fingerprint = try Self.webFingerprint(originalPDF)
+    }
+
+    // Match PDF.js 2.3.200 document.fingerprint, including PDFs without a file ID.
+    static func webFingerprint(_ bytes: Data) throws -> String {
+        guard let provider = CGDataProvider(data: bytes as CFData),
+              let document = CGPDFDocument(provider), document.numberOfPages > 0 else {
+            throw V2ClientError.invalidResponse
+        }
+        // The file ID array and its string pointers belong to this document.
+        defer { withExtendedLifetime(document) {} }
+        var identifier = Data()
+        if let ids = document.fileIdentifier, CGPDFArrayGetCount(ids) > 0 {
+            var first: CGPDFStringRef?
+            if CGPDFArrayGetString(ids, 0, &first), let first, let raw = CGPDFStringGetBytePtr(first) {
+                identifier = Data(bytes: raw, count: CGPDFStringGetLength(first))
+            }
+        }
+        if identifier.isEmpty || identifier == Data(repeating: 0, count: 16) {
+            // PDF.js uses a zero-padded 1024-byte prefix here solely as a file identifier.
+            var prefix = Data(bytes.prefix(1024))
+            prefix.append(Data(repeating: 0, count: 1024 - prefix.count))
+            identifier = Data(Insecure.MD5.hash(data: prefix))
+        }
+        guard (16...64).contains(identifier.count) else { throw V2ClientError.invalidResponse }
+        return identifier.map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+struct V2ScoreMark: Codable, Sendable {
+    enum Kind: String, Codable, Sendable { case stroke, highlight, text }
+    struct Point: Codable, Sendable { var x: Double; var y: Double }
+    let id: String
+    let type: Kind
+    var page: Int
+    var color: String
+    // stroke and highlight
+    var width: Double?
+    var points: [Point]?
+    // text
+    var size: Double?
+    var x: Double?
+    var y: Double?
+    var text: String?
+}
+
+struct V2ScoreAnnotations: Decodable, Sendable {
+    let revision: Int
+    let marks: [V2ScoreMark]
+}
+
+struct V2ScoreSave: Codable, Sendable {
+    let score: String
+    let fingerprint: String
+    let revision: Int
+    let marks: [V2ScoreMark]
+}
+
 private enum V2Keychain {
     static var query: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
@@ -405,6 +482,28 @@ actor PianoLITV2Client {
         try validateDecimalID(id)
         let bytes = try await authenticated("pieces/\(id)", method: "GET")
         return try JSONDecoder().decode(V2Envelope<V2PieceDetail>.self, from: bytes).data
+    }
+
+    func scoreAnnotations(_ identity: V2ScoreIdentity) async throws -> V2ScoreAnnotations {
+        try validateDecimalID(identity.pieceID)
+        guard session?.user.id == identity.accountID else { throw CancellationError() }
+        let bytes = try await authenticated("pieces/\(identity.pieceID)/score/annotations", method: "GET",
+            query: [URLQueryItem(name: "score", value: identity.score),
+                    URLQueryItem(name: "fingerprint", value: identity.fingerprint)])
+        return try JSONDecoder().decode(V2Envelope<V2ScoreAnnotations>.self, from: bytes).data
+    }
+
+    // Serialize saves per score. On a lost response retry the frozen revision and snapshot.
+    func saveScoreAnnotations(_ identity: V2ScoreIdentity, revision: Int, marks: [V2ScoreMark]) async throws -> Int {
+        struct Acknowledgement: Decodable { let revision: Int }
+        try validateDecimalID(identity.pieceID)
+        guard session?.user.id == identity.accountID else { throw CancellationError() }
+        let body = try JSONEncoder().encode(V2ScoreSave(score: identity.score, fingerprint: identity.fingerprint,
+            revision: revision, marks: marks))
+        let bytes = try await authenticated("pieces/\(identity.pieceID)/score/annotations", method: "PUT", body: body)
+        let saved = try JSONDecoder().decode(V2Envelope<Acknowledgement>.self, from: bytes).data
+        guard saved.revision == revision + 1 else { throw V2ClientError.invalidResponse }
+        return saved.revision
     }
 
     func collections() async throws -> V2CollectionCatalog {
@@ -601,6 +700,8 @@ struct V2PieceDetail: Decodable, Sendable {
         struct Score: Decodable, Sendable {
             let mode: String
             let is_public_domain: Bool
+            let can_download: Bool? // Treat missing flags as denied.
+            let can_print: Bool?
             let pdf_url: URL?
             let purchase_url: URL?
             let version: String?

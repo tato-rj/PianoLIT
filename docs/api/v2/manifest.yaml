@@ -1,6 +1,6 @@
 schema_version: 1
-revision: 2026-11-17.1
-updated_on: '2026-11-17'
+revision: 2026-12-23.1
+updated_on: '2026-12-23'
 title: PianoLIT iOS v2 handoff
 status: draft
 purpose: Development instructions for the backend and iOS teams; not app runtime configuration.
@@ -31,7 +31,9 @@ runtime:
     deployment and duration backfill are pending. Explore feed and filtered results were
     production verified on 2026-11-17, including the legacy route, bearer errors, tag
     matches, highlights ordering and Harmony access through piece detail. Native
-    acceptance remains pending.'
+    acceptance remains pending. Score annotation reads and writes plus piece
+    permission flags were production verified on 2026-12-23. Synthetic account,
+    token and annotation rows were rolled back. Device acceptance remains pending.'
 entrypoints:
   instructions: README.md
   foundations: foundations.yaml
@@ -50,6 +52,8 @@ entrypoints:
   collections_examples: examples/collections.md
   explore: screens/explore.yaml
   explore_examples: examples/explore.md
+  score_annotations: screens/score-annotations.yaml
+  score_annotation_examples: examples/score-annotations.md
 files:
 - path: README.md
 - path: foundations.yaml
@@ -84,6 +88,14 @@ files:
 - path: fixtures/explore-full.json
 - path: fixtures/explore-empty.json
 - path: fixtures/explore-pieces.json
+- path: screens/score-annotations.yaml
+- path: examples/score-annotations.md
+- path: fixtures/score-annotations-empty.json
+- path: fixtures/score-annotations-save.json
+- path: fixtures/score-annotations-saved.json
+- path: fixtures/score-annotations-full.json
+- path: fixtures/score-annotations-clear.json
+- path: fixtures/score-annotations-conflict.json
 features:
 - id: foundations
   document: foundations.yaml
@@ -136,6 +148,14 @@ features:
   depends_on:
   - foundations
   - piece
+- id: score_annotations
+  document: screens/score-annotations.yaml
+  status: draft
+  backend_status: production_verified
+  ios_status: pending_integration
+  depends_on:
+  - foundations
+  - piece
 consumer_rules:
 - Read README.md, the concrete OpenAPI operations and examples/PianoLITV2Client.swift
   for the connection procedure.
@@ -167,7 +187,16 @@ consumer_rules:
   navigation and removed Follow a path flow.
 - For the native Explore tab use GET /explore and GET /explore/pieces with the
   same bearer. Follow typed targets and resolve Harmony playback through piece detail.
+- Use GET and PUT /pieces/{piece}/score/annotations only for an eligible score.
+  Keep the account, piece, score version, fingerprint and revision together.
+  Follow examples/score-annotations.md for conflicts and export permissions.
 changelog:
+- revision: 2026-12-23.1
+  changes:
+  - Shared score annotations and optimistic revisions across the web editor and native v2 bearer session.
+  - Enabled annotations_supported for full internal scores and added can_download and can_print.
+  - Added the Swift PDF fingerprint helper, annotation models and methods, error handling guidance and synthetic fixtures.
+  - Verified the backend in production. Native device acceptance remains pending.
 - revision: 2026-11-17.1
   changes:
   - Added authenticated Explore feed and paginated tag and highlights results.

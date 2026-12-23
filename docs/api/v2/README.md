@@ -1,5 +1,12 @@
 # PianoLIT iOS v2 connection
 
+Revision **2026-12-23.1** adds live GET and PUT operations at
+`/api/v2/pieces/{piece}/score/annotations`. See
+[score annotations and playback](examples/score-annotations.md) for the Swift
+PDF identity helper, mark formats, coordinate conversions, conflict recovery,
+download and print permissions, audio tracks and tempo control. The web editor
+and iOS share one snapshot per account, piece and PDF.
+
 Revision **2026-11-17.1** adds the authenticated Explore feed and paginated
 results for tags, periods, levels and past highlights. See
 [Explore integration](examples/explore.md) for typed destinations, Harmony
@@ -125,7 +132,7 @@ legacy `card.source` or arbitrary response-supplied origins.
 A card is **not** the full legacy PieceVC model. Load `GET /api/v2/pieces/{id}` for the new native detail model and explicit
 media modes described in [the piece guide](examples/piece.md). Favorite writes
 use [the new folder operations](examples/favorite-folders.md) after their deployment.
-Search, annotation writes and membership mutations remain separate migrations. Existing native
+Search and membership mutations remain separate migrations. Existing native
 screens may retain explicitly identified legacy calls until their v2 replacement
 is verified; do not call them authenticated v2 or derive full access from a row
 position. The old app's row-zero Free Pick bypass must not be copied.
@@ -180,7 +187,7 @@ The Swift developer can fetch hash-verified files with:
 ```sh
 python scripts/api-handoff.py fetch \
   --url https://pianolit.com/api-handoff/v2/manifest.yaml \
-  --revision 2026-11-17.1 --output /path/to/ios-repository/BackendHandoff
+  --revision 2026-12-23.1 --output /path/to/ios-repository/BackendHandoff
 ```
 
 This fetch copies documentation/examples, not an installed network connection.

@@ -72,8 +72,12 @@ neither row position nor stale card data grants access.
 Use the returned original resource URLs with a **plain media request**. Keep the
 API bearer only on the fixed `pianolit.com/api/v2` API origin/path; do not attach it
 to video/audio/PDF, image, purchase, public web or timeline source URLs. Existing
-original-file delivery is unchanged. This read endpoint adds no annotation,
-export or billing workflow.
+original-file delivery is unchanged. Revision **2026-12-23.1** adds
+`media.score.can_download` and `media.score.can_print`. Both require a full
+internal score and membership or the super-user override. The current Free Pick
+alone allows signed-in reading, annotation and playback. Adjust playback rate
+locally using an authorized audio track. See the
+[score and playback guide](score-annotations.md#score-and-playback-permissions).
 
 ## Navigation, favorites and confirmed opens
 
@@ -87,7 +91,9 @@ existing per-request random choices; they are not a separate native catalogue.
 favorites. In revision 2026-11-09.1, `favorite_writes_supported` is true and
 [the favorite-folder operations](favorite-folders.md) provide authenticated writes
 using these same records; deployment/native acceptance of that addition remains
-pending. `annotations_supported` remains false. Never submit native actions to
+pending. When `account.annotations_supported` is true, use the
+[score annotation operations](score-annotations.md) with this piece and the
+PDF identity. Never submit native actions to
 browser session/CSRF routes or treat a submitted legacy user ID as authentication.
 
 The GET does **not** record a view. After the native page successfully opens,

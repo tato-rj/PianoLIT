@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
-  title: PianoLIT mobile API v2 — Discover, Explore, Collections, piece detail, favorite folders and Find my match
-  version: 1.7.0
+  title: PianoLIT mobile API v2 — Discover, Explore, Collections, piece detail, score annotations, favorite folders and Find my match
+  version: 1.8.0
   description: Independent v2 login and Discover. Web and v2 share App\Services\Discover\Feed.
     Legacy /api routes remain supported indefinitely. Deployment/native verification
     is recorded in the manifest; downloading this specification does not authenticate
@@ -15,12 +15,12 @@ info:
 servers:
 - url: https://pianolit.com/api/v2
   description: Login, Discover, confirmed piece-open history, piece detail, Collections and Explore
-    are live. Explore was verified on 2026-11-17. Match-tour activation, expanded
+    are live. Score annotations were verified on 2026-12-23. Match-tour activation, expanded
     composer-pool acceptance and native/staging verification remain separate.
 security:
 - MobileBearer: []
 x-handoff:
-  revision: 2026-11-17.1
+  revision: 2026-12-23.1
   status: draft
   implemented: true
   native_integration: pending
@@ -1130,6 +1130,123 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /pieces/{piece}/score/annotations:
+    parameters:
+    - name: piece
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Identifier'
+    get:
+      operationId: getScoreAnnotationsV2
+      summary: Read this account's ordered markings for one score and PDF
+      description: |
+        Use the existing bearer. Load the original PDF from full piece detail first.
+        Send media.score.version as score and the PDF.js document fingerprint as fingerprint.
+        A new identity starts at revision 0 with an empty marks array. No pagination.
+        Marks use the rotated, cropped page with a top-left origin. See examples/score-annotations.md.
+      parameters:
+      - name: score
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/ScoreVersion'
+        example: c95f0c8283e90dbf2eb8fe8fa6b8fe6e4243ce3ff827adf9a116adda2dd5fb6a
+      - name: fingerprint
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/ScoreFingerprint'
+        example: '0123456789abcdef0123456789abcdef'
+      responses:
+        '200':
+          description: Private snapshot in painting order, oldest layer first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScoreAnnotationsResponse'
+              examples:
+                empty:
+                  value: {"data": {"revision": 0, "marks": []}, "meta": {"request_id": "00000000-0000-4000-8000-000000000001"}}
+                annotated:
+                  value: {"data": {"revision": 1, "marks": [{"id": "pen_1", "type": "stroke", "page": 1, "color": "#20252b", "width": 0.004, "points": [{"x": 0.12, "y": 0.25}, {"x": 0.36, "y": 0.27}]}, {"id": "highlight-2", "type": "highlight", "page": 1, "color": "#FFE066", "width": 0.02, "points": [{"x": 0.1, "y": 0.4}, {"x": 0.8, "y": 0.4}]}, {"id": "label3", "type": "text", "page": 2, "color": "#1565c0", "size": 0.03, "x": 0.25, "y": 0.3, "text": "1 2 3"}]}, "meta": {"request_id": "00000000-0000-4000-8000-000000000003"}}
+        '401':
+          $ref: '#/components/responses/CollectionUnauthenticated'
+        '403':
+          $ref: '#/components/responses/ScoreAccessDenied'
+        '404':
+          $ref: '#/components/responses/ScoreUnavailable'
+        '409':
+          description: score_changed. Reload piece detail and the original PDF.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example: {"error": {"code": "score_changed", "message": "The score has changed. Reload this page.", "fields": {}}, "meta": {"request_id": "00000000-0000-4000-8000-000000000005"}}
+        '422':
+          $ref: '#/components/responses/InvalidScoreAnnotations'
+        '429':
+          $ref: '#/components/responses/CollectionRateLimited'
+        '500':
+          $ref: '#/components/responses/CollectionServerError'
+    put:
+      operationId: saveScoreAnnotationsV2
+      summary: Replace all markings at the last acknowledged revision
+      description: |
+        Send one JSON object of at most 2000000 bytes. No query parameters or account IDs.
+        The complete ordered marks array covers every page. Keep IDs on edits, omit erased
+        marks and send [] to clear. Save the resulting snapshot after a local undo or redo.
+        Repeating the same revision and unchanged payload immediately after a successful
+        save returns the same acknowledgement. Never retry a conflict with a newer revision
+        until the changes have been reconciled. Reads and writes recheck native score access.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScoreAnnotationsSave'
+            examples:
+              firstSave:
+                value: {"score": "c95f0c8283e90dbf2eb8fe8fa6b8fe6e4243ce3ff827adf9a116adda2dd5fb6a", "fingerprint": "0123456789abcdef0123456789abcdef", "revision": 0, "marks": [{"id": "pen_1", "type": "stroke", "page": 1, "color": "#20252b", "width": 0.004, "points": [{"x": 0.12, "y": 0.25}, {"x": 0.36, "y": 0.27}]}, {"id": "highlight-2", "type": "highlight", "page": 1, "color": "#FFE066", "width": 0.02, "points": [{"x": 0.1, "y": 0.4}, {"x": 0.8, "y": 0.4}]}, {"id": "label3", "type": "text", "page": 2, "color": "#1565c0", "size": 0.03, "x": 0.25, "y": 0.3, "text": "1 2 3"}]}
+              clear:
+                value: {"score": "c95f0c8283e90dbf2eb8fe8fa6b8fe6e4243ce3ff827adf9a116adda2dd5fb6a", "fingerprint": "0123456789abcdef0123456789abcdef", "revision": 1, "marks": []}
+      responses:
+        '200':
+          description: Acknowledged revision equal to the submitted revision plus one.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScoreAnnotationsSaved'
+              example: {"data": {"revision": 1}, "meta": {"request_id": "00000000-0000-4000-8000-000000000002"}}
+        '401':
+          $ref: '#/components/responses/CollectionUnauthenticated'
+        '403':
+          $ref: '#/components/responses/ScoreAccessDenied'
+        '404':
+          $ref: '#/components/responses/ScoreUnavailable'
+        '409':
+          description: annotation_conflict requires reloading the snapshot. score_changed requires reloading the PDF.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              examples:
+                staleRevision:
+                  value: {"error": {"code": "annotation_conflict", "message": "Annotations changed in another tab or device. Reload saved markings before editing.", "fields": {}}, "meta": {"request_id": "00000000-0000-4000-8000-000000000004"}}
+                replacedScore:
+                  value: {"error": {"code": "score_changed", "message": "The score has changed. Reload this page.", "fields": {}}, "meta": {"request_id": "00000000-0000-4000-8000-000000000005"}}
+        '413':
+          description: payload_too_large. Request body exceeds 2000000 bytes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          $ref: '#/components/responses/InvalidScoreAnnotations'
+        '429':
+          $ref: '#/components/responses/CollectionRateLimited'
+        '500':
+          $ref: '#/components/responses/CollectionServerError'
   /pieces/{piece}:
     get:
       operationId: getPieceV2
@@ -1140,9 +1257,11 @@ paths:
         state or the current scheduled Free Pick identity, never a row position or
         browser Access Limits. Unentitled media has blocked mode and null source URLs;
         missing media is unavailable. Copyrighted scores use external purchase links.
-        The original files/media hosts remain unchanged; do not forward API bearers
-        to them. This GET does not record history or implement favorite/annotation
-        writes. POST /pieces/{piece}/view remains a separate confirmed-open operation.
+        Fetch original files without forwarding API bearers. Check can_download and
+        can_print independently. Account annotations_supported enables GET and PUT
+        /pieces/{piece}/score/annotations. Adjust playback speed locally for authorized
+        audio tracks. This GET has no write side effects. POST /pieces/{piece}/view
+        remains a separate confirmed-open operation.
         Random recommendation/release selection uses the existing web algorithms rather
         than a separately curated native catalogue.
       parameters:
@@ -1190,6 +1309,24 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
 components:
   responses:
+    ScoreAccessDenied:
+      description: score_access_denied. The signed-in account cannot read this score. Retain the session.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    ScoreUnavailable:
+      description: not_found for a missing piece or score_unavailable for an external or missing PDF.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    InvalidScoreAnnotations:
+      description: invalid_request. Inspect error.fields and correct the request before retrying.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
     CollectionUnauthenticated:
       description: Missing, expired, revoked or invalid v2 bearer (unauthenticated).
       content:
@@ -2508,12 +2645,164 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PieceMoment'
+    ScoreVersion:
+      type: string
+      pattern: '^[a-f0-9]{64}$'
+      description: Copy media.score.version from current piece detail. This identifies the stored path.
+    ScoreFingerprint:
+      type: string
+      pattern: '^[a-f0-9]{32,128}$'
+      description: |
+        PDF.js 2.3.200 document.fingerprint in lowercase hex. Use raw bytes of the first
+        trailer ID. For absent, empty or 16 zero bytes use MD5 of the original first
+        1024 bytes, padded with zeros to 1024. This identifier is never an access credential.
+    ScoreCoordinate:
+      type: number
+      minimum: 0
+      maximum: 1
+      description: Fraction of displayed page width for x or height for y, from the top left after crop and rotation.
+    ScorePoint:
+      type: object
+      additionalProperties: false
+      required: [x, y]
+      properties:
+        x:
+          $ref: '#/components/schemas/ScoreCoordinate'
+        y:
+          $ref: '#/components/schemas/ScoreCoordinate'
+    ScoreMarkID:
+      type: string
+      pattern: '^[a-zA-Z0-9_-]{1,64}$'
+      description: Stable and unique across all pages of this snapshot.
+    ScoreMarkColor:
+      type: string
+      pattern: '^#[a-fA-F0-9]{6}$'
+      example: '#1565c0'
+    ScoreMarkPage:
+      type: integer
+      minimum: 1
+      maximum: 2000
+      description: One-based page number in the original PDF.
+    ScoreStroke:
+      type: object
+      additionalProperties: false
+      required: [id, type, page, color, width, points]
+      properties:
+        id:
+          $ref: '#/components/schemas/ScoreMarkID'
+        type:
+          type: string
+          enum: [stroke, highlight]
+          description: Use round caps and joins. Highlight opacity is 0.45. A single point is a dot.
+        page:
+          $ref: '#/components/schemas/ScoreMarkPage'
+        color:
+          $ref: '#/components/schemas/ScoreMarkColor'
+        width:
+          type: number
+          minimum: 0.001
+          maximum: 0.02
+          description: Fraction of displayed page width.
+        points:
+          type: array
+          minItems: 1
+          maxItems: 1500
+          items:
+            $ref: '#/components/schemas/ScorePoint'
+    ScoreText:
+      type: object
+      additionalProperties: false
+      description: The x and y anchor is the left end of the text baseline.
+      required: [id, type, page, color, x, y, size, text]
+      properties:
+        id:
+          $ref: '#/components/schemas/ScoreMarkID'
+        type:
+          type: string
+          enum: [text]
+        page:
+          $ref: '#/components/schemas/ScoreMarkPage'
+        color:
+          $ref: '#/components/schemas/ScoreMarkColor'
+        x:
+          $ref: '#/components/schemas/ScoreCoordinate'
+        y:
+          $ref: '#/components/schemas/ScoreCoordinate'
+        size:
+          type: number
+          minimum: 0.01
+          maximum: 0.08
+          description: Font size as a fraction of displayed page width. Web uses Arial or sans-serif at weight 600.
+        text:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: '\S'
+          description: Plain text. Surrounding whitespace is trimmed.
+    ScoreMarks:
+      type: array
+      maxItems: 1000
+      description: All pages in drawing order. IDs must be unique. An empty list clears all markings.
+      items:
+        oneOf:
+        - $ref: '#/components/schemas/ScoreStroke'
+        - $ref: '#/components/schemas/ScoreText'
+    ScoreAnnotationsSave:
+      type: object
+      additionalProperties: false
+      required: [score, fingerprint, revision, marks]
+      properties:
+        score:
+          $ref: '#/components/schemas/ScoreVersion'
+        fingerprint:
+          $ref: '#/components/schemas/ScoreFingerprint'
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 4294967294
+        marks:
+          $ref: '#/components/schemas/ScoreMarks'
+    ScoreAnnotationsResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [revision, marks]
+          properties:
+            revision:
+              type: integer
+              format: int64
+              minimum: 0
+              maximum: 4294967295
+            marks:
+              $ref: '#/components/schemas/ScoreMarks'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+    ScoreAnnotationsSaved:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          required: [revision]
+          properties:
+            revision:
+              type: integer
+              format: int64
+              minimum: 1
+              maximum: 4294967295
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
     PieceScore:
       type: object
       required:
       - mode
       - is_public_domain
       - pdf_url
+      - can_download
+      - can_print
       - purchase_url
       - version
       - editor
@@ -2529,6 +2818,12 @@ components:
           - external
         is_public_domain:
           type: boolean
+        can_download:
+          type: boolean
+          description: Permit saving the original PDF only for a full score and membership or super-user access.
+        can_print:
+          type: boolean
+          description: Permit native printing only for a full score and membership or super-user access.
         pdf_url:
           type: string
           format: uri
@@ -2539,7 +2834,9 @@ components:
           nullable: true
         version:
           type: string
+          pattern: '^[a-f0-9]{64}$'
           nullable: true
+          description: Pass this value as score only when account.annotations_supported is true.
         editor:
           type: string
           nullable: true
@@ -2823,6 +3120,7 @@ components:
           type: boolean
         annotations_supported:
           type: boolean
+          description: True only for a full native public-domain score, including the current Free Pick. Recheck on access changes.
         history_path:
           type: string
     PieceNativeAccess:

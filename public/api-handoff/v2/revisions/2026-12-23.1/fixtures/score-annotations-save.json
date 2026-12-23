@@ -1,0 +1,51 @@
+{
+  "score": "c95f0c8283e90dbf2eb8fe8fa6b8fe6e4243ce3ff827adf9a116adda2dd5fb6a",
+  "fingerprint": "0123456789abcdef0123456789abcdef",
+  "revision": 0,
+  "marks": [
+    {
+      "id": "pen_1",
+      "type": "stroke",
+      "page": 1,
+      "color": "#20252b",
+      "width": 0.004,
+      "points": [
+        {
+          "x": 0.12,
+          "y": 0.25
+        },
+        {
+          "x": 0.36,
+          "y": 0.27
+        }
+      ]
+    },
+    {
+      "id": "highlight-2",
+      "type": "highlight",
+      "page": 1,
+      "color": "#FFE066",
+      "width": 0.02,
+      "points": [
+        {
+          "x": 0.1,
+          "y": 0.4
+        },
+        {
+          "x": 0.8,
+          "y": 0.4
+        }
+      ]
+    },
+    {
+      "id": "label3",
+      "type": "text",
+      "page": 2,
+      "color": "#1565c0",
+      "size": 0.03,
+      "x": 0.25,
+      "y": 0.3,
+      "text": "1 2 3"
+    }
+  ]
+}
