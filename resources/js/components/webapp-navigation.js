@@ -10,6 +10,7 @@
     const mobile = win.matchMedia('(max-width: 991.98px)');
     const scoreControls = doc.querySelector('.score-editor .score-footer');
     const score = scoreControls && scoreControls.closest('.score-editor');
+    const scoreBars = score && score.querySelectorAll('.score-toolbar, .score-footer');
     const player = doc.querySelector('[data-playlist-player]');
     let fullscreen = false;
     let focusedControl = null;
@@ -32,7 +33,7 @@
     function syncFullscreen() {
         const active = score.classList.contains('is-fullscreen');
         if (active === fullscreen) return;
-        // Restore the old bar before switching to the other scroll position.
+        // Restore the controls before switching to the other scroll position.
         setHidden(false);
         fullscreen = active;
         reveal();
@@ -43,7 +44,11 @@
     }
 
     function reveal() {
-        setHidden(false);
+        resetVisibility(false);
+    }
+
+    function resetVisibility(next) {
+        setHidden(next);
         direction = travel = 0;
         lastY = scrollY();
         lastTime = win.performance.now();
@@ -52,7 +57,8 @@
     function setHidden(next) {
         if (hidden === next) return;
         hidden = next;
-        (fullscreen ? scoreControls : menu).classList.toggle('is-scrolled-away', hidden);
+        const bars = fullscreen ? scoreBars : [menu];
+        bars.forEach(bar => bar.classList.toggle('is-scrolled-away', hidden));
     }
 
     function measure() {
@@ -73,7 +79,7 @@
     function pinned() {
         if (fullscreen) {
             if (focusedControl && focusedControl === doc.activeElement) return true;
-            if (scoreControls.querySelector('.score-metronome-panel:not([hidden])')) return true;
+            if (score.querySelector('.score-toolbar .dropdown-menu.show, .score-metronome-panel:not([hidden])')) return true;
         } else if (menu.contains(doc.activeElement)) return true;
         if (doc.querySelector('.account-page--prepared, .modal.show, .modal.showing, .offcanvas.show, .offcanvas.showing')) return true;
         const popup = doc.getElementById('bottom-popup');
@@ -110,11 +116,16 @@
         syncFullscreen();
         new win.MutationObserver(syncFullscreen).observe(score, {attributes: true, attributeFilter: ['class']});
         score.addEventListener('scroll', onScroll, {passive: true});
-        // Chrome can retain keyboard focus when the same button is clicked after Escape.
-        scoreControls.addEventListener('pointerdown', () => { focusedControl = null; });
-        scoreControls.addEventListener('focusin', event => {
-            focusedControl = event.target.matches(':focus-visible') ? event.target : null;
-            reveal();
+        score.addEventListener('score:tap', () => {
+            if (fullscreen && !pinned()) resetVisibility(!hidden);
+        });
+        scoreBars.forEach(bar => {
+            // Chrome can retain keyboard focus when the same button is clicked after Escape.
+            bar.addEventListener('pointerdown', () => { focusedControl = null; });
+            bar.addEventListener('focusin', event => {
+                focusedControl = event.target.matches(':focus-visible') ? event.target : null;
+                reveal();
+            });
         });
         doc.addEventListener('shown.bs.tab', () => { reveal(); measure(); });
     }

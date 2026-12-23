@@ -500,6 +500,33 @@
             ['touchend', 'touchcancel'].forEach(type => this.scroller.addEventListener(type, event => this.pinchTouchEnd(event), options));
             ['gesturestart', 'gesturechange', 'gestureend'].forEach(type => this.scroller.addEventListener(type, event => this.pinchGesture(event), options));
         }
+        isReadingScore(target) {
+            return this.tool === 'read' && (target === this.root || this.scroller.contains(target)) &&
+                !target.closest('input, textarea, select, button, a, [contenteditable], [data-mark-id]');
+        }
+        trackFullscreenTap(event) {
+            // Pointerdown precedes touchstart and may deselect a tool in the score margin.
+            if (event.type === 'touchstart' && this.fullscreenTap && this.fullscreenTap.pointerType === 'touch') return;
+            const point = event.touches ? event.touches[0] || event.changedTouches[0] : event;
+            if (event.type === 'touchstart' || event.type === 'pointerdown') {
+                this.fullscreenTap = {x: point.clientX, y: point.clientY, time: event.timeStamp,
+                    pointerType: event.pointerType, score: this.isReadingScore(event.target)};
+                return;
+            }
+            const tap = this.fullscreenTap;
+            if (!tap) return;
+            if (!point || Math.hypot(point.clientX - tap.x, point.clientY - tap.y) > 10 || event.timeStamp - tap.time > 350) {
+                this.fullscreenTap = null;
+                return;
+            }
+            if (event.type === 'touchmove' || event.type === 'pointermove') return;
+            this.fullscreenTap = null;
+            if (tap.score && this.isReadingScore(event.target)) {
+                this.stopPan();
+                this.root.dispatchEvent(new Event('score:tap'));
+            }
+            return tap;
+        }
         preventFullscreenPageZoom(event) {
             if (!this.root.classList.contains('is-fullscreen')) return;
             if (event.type === 'wheel') {
@@ -510,22 +537,26 @@
                 event.preventDefault(); this.fullscreenTap = null; this.lastFullscreenTap = null;
                 return;
             }
+            // Finish touch taps only on touchend, alongside the existing double-tap zoom guard.
+            if (event.type.startsWith('pointer')) {
+                if (event.pointerType === 'touch' && event.type !== 'pointerdown') return;
+                if (event.type === 'pointercancel' || !event.isPrimary || (event.type === 'pointerdown' && event.button !== 0)) {
+                    this.fullscreenTap = null;
+                    return;
+                }
+                this.trackFullscreenTap(event);
+                return;
+            }
             if (event.type === 'touchcancel' || event.touches.length > 1) {
                 this.fullscreenTap = null; this.lastFullscreenTap = null;
                 if (event.touches.length > 1) event.preventDefault();
                 return;
             }
-            if (event.type === 'touchstart') {
-                const touch = event.touches[0];
-                this.fullscreenTap = {x: touch.clientX, y: touch.clientY, time: event.timeStamp};
-            } else if (event.type === 'touchmove') {
-                const tap = this.fullscreenTap, touch = event.touches[0];
-                if (tap && touch && Math.hypot(touch.clientX - tap.x, touch.clientY - tap.y) > 10) this.fullscreenTap = null;
-            } else if (event.type === 'touchend') {
-                const tap = this.fullscreenTap, previous = this.lastFullscreenTap;
-                this.fullscreenTap = null;
+            const tap = this.trackFullscreenTap(event);
+            if (event.type === 'touchend') {
+                const previous = this.lastFullscreenTap;
                 // Native inputs retain their focus/picker behavior; pointer-based score actions already ran.
-                if (!tap || event.touches.length || event.timeStamp - tap.time > 350 ||
+                if (!tap || event.touches.length ||
                     event.target.closest('input, textarea, select, label')) { this.lastFullscreenTap = null; return; }
                 if (previous && event.timeStamp - previous.time < 350 && Math.hypot(tap.x - previous.x, tap.y - previous.y) < 24) {
                     const wasPrevented = event.defaultPrevented;
@@ -551,7 +582,8 @@
         }
         bind() {
             this.bindPinchZoom();
-            ['wheel', 'gesturestart', 'gesturechange', 'gestureend', 'touchstart', 'touchmove', 'touchend', 'touchcancel', 'dblclick'].forEach(type => {
+            ['wheel', 'gesturestart', 'gesturechange', 'gestureend', 'touchstart', 'touchmove', 'touchend', 'touchcancel',
+                'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'dblclick'].forEach(type => {
                 document.addEventListener(type, event => this.preventFullscreenPageZoom(event), {passive: false, capture: true});
             });
             const color = this.find('[data-color]');

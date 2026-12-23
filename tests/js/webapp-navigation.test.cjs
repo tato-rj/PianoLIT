@@ -9,16 +9,24 @@ function setup(controlsHeight, player) {
         addEventListener: (name, callback) => { menuEvents[name] = callback; },
         getBoundingClientRect: () => ({height}),
         classList: {toggle(name, on) { if (on) classes.add(name); else classes.delete(name); }}};
-    const scoreEvents = {}, controlsEvents = {}, controlsClasses = new Set();
+    const scoreEvents = {};
+    function scoreBar() {
+        const classes = new Set(), events = {};
+        return {events, hidden: () => classes.has('is-scrolled-away'),
+            addEventListener: (name, callback) => { events[name] = callback; },
+            classList: {toggle(name, on) { if (on) classes.add(name); else classes.delete(name); }}};
+    }
+    const toolbar = scoreBar();
     const editor = {scrollTop: 0, scrollHeight: 1500, clientHeight: 800,
         fullscreen: false, classList: {contains: name => name === 'is-fullscreen' && editor.fullscreen},
+        querySelectorAll: selector => selector === '.score-toolbar, .score-footer' ? [toolbar, controls] : [],
+        querySelector: selector => (selector.includes('.dropdown-menu.show') && toolbar.dropdownOpen) ||
+            (selector.includes('.score-metronome-panel:not([hidden])') && controls.metronomeOpen),
         addEventListener: (name, callback) => { scoreEvents[name] = callback; }};
     const controls = controlsHeight === undefined ? null : {
+        ...scoreBar(),
         closest: selector => selector === '.score-editor' ? editor : null,
-        getBoundingClientRect: () => ({height: controlsHeight}),
-        addEventListener: (name, callback) => { controlsEvents[name] = callback; },
-        querySelector: selector => selector === '.score-metronome-panel:not([hidden])' && controls.metronomeOpen,
-        classList: {toggle(name, on) { if (on) controlsClasses.add(name); else controlsClasses.delete(name); }}};
+        getBoundingClientRect: () => ({height: controlsHeight})};
     const doc = {activeElement: null, documentElement: {scrollHeight: 4800, style: {setProperty(name, value) { values[name] = value; }}},
         querySelector: selector => selector === '[data-webapp-navigation]' ? menu : selector === '.score-editor .score-footer' ? controls : selector === '[data-playlist-player]' ? player : (pinned ? {} : null),
         getElementById: () => null, addEventListener: (name, callback) => { documentEvents[name] = callback; }};
@@ -31,10 +39,14 @@ function setup(controlsHeight, player) {
             observe(target) { target.notify = this.callback; }
         }};
     const api = init(win);
-    return {win, doc, menu, api, mobile, events, menuEvents, documentEvents, values, frames, controls, controlsEvents,
+    return {win, doc, menu, api, mobile, events, menuEvents, documentEvents, values, frames, controls, toolbar,
         hidden: () => classes.has('is-scrolled-away'),
-        controlsHidden: () => controlsClasses.has('is-scrolled-away'),
+        controlsHidden() {
+            assert.strictEqual(toolbar.hidden(), controls.hidden(), 'Both score toolbars hide and return together.');
+            return controls.hidden();
+        },
         fullscreen(on) { editor.fullscreen = on; editor.notify(); },
+        tapScore() { scoreEvents['score:tap'](); },
         scrollScore(y, ms = 16) { clock += ms; editor.scrollTop = y; scoreEvents.scroll(); frames.splice(0).forEach(callback => callback()); },
         pin: value => { pinned = value; },
         dimensions: (h, b) => { height = h; bottom = b; api.measure(); },
@@ -58,40 +70,60 @@ function main() {
         const reader = setup(mobile ? 108 : 68);
         reader.mobile.matches = mobile;
         reader.scroll(500);
+        reader.tapScore();
         assert(!reader.controlsHidden(), 'Normal page scrolling leaves the score controls visible.');
         reader.fullscreen(true);
         assert(!reader.hidden() && !reader.controlsHidden(), 'Full screen starts with a fresh scroll position.');
+        reader.tapScore();
+        assert(reader.controlsHidden() && !reader.hidden(), 'A tap hides both controls even at the top of the score.');
+        reader.tapScore();
+        assert(!reader.controlsHidden(), 'A second tap reveals both controls.');
         reader.scrollScore(120);
-        assert(reader.controlsHidden() && !reader.hidden(), 'A fast scroll in the score hides only its footer.');
+        assert(reader.controlsHidden() && !reader.hidden(), 'A fast scroll in the score hides both toolbars.');
         reader.events.resize();
         reader.scrollScore(113);
         assert(reader.controlsHidden(), 'Resizing and small reversals keep the footer hidden.');
         reader.scrollScore(112);
         assert(!reader.controlsHidden(), 'The same eight-pixel reversal reveals the footer.');
+        reader.tapScore();
+        reader.scrollScore(104);
+        assert(!reader.controlsHidden(), 'Upward scrolling reveals controls hidden by a tap.');
         for (let y = 120; y <= 200; y += 10) reader.scrollScore(y, 100);
         assert(!reader.controlsHidden(), 'Slow reading keeps the footer visible.');
         reader.scrollScore(700);
         reader.scrollScore(750); reader.scrollScore(700);
         assert(reader.controlsHidden(), 'Overscroll is clamped to the score, independently of the page.');
+        reader.tapScore();
+        assert(!reader.controlsHidden(), 'Tapping reveals controls hidden by scrolling.');
+        reader.tapScore();
         reader.doc.activeElement = {matches: selector => selector === ':focus-visible'};
-        reader.controlsEvents.focusin({target: reader.doc.activeElement});
+        reader.controls.events.focusin({target: reader.doc.activeElement});
         assert(!reader.controlsHidden(), 'Keyboard focus reveals hidden score controls.');
         reader.scrollScore(200); reader.scrollScore(320);
         assert(!reader.controlsHidden(), 'Keyboard focus keeps score controls visible.');
         reader.fullscreen(false);
-        reader.controlsEvents.pointerdown();
+        reader.controls.events.pointerdown();
         reader.fullscreen(true);
         reader.scrollScore(420);
         assert(reader.controlsHidden(), 'Clicking the same button after Escape clears the keyboard pin.');
-        reader.scrollScore(400);
+        reader.doc.activeElement = {matches: selector => selector === ':focus-visible'};
+        reader.toolbar.events.focusin({target: reader.doc.activeElement});
+        assert(!reader.controlsHidden(), 'Tabbing to an annotation tool restores both bars.');
+        reader.toolbar.events.pointerdown();
+        reader.toolbar.dropdownOpen = true;
+        reader.tapScore();
+        assert(!reader.controlsHidden(), 'A tap dismissing an open picker does not also hide the controls.');
+        reader.scrollScore(480);
+        assert(!reader.controlsHidden(), 'An open color or pen-width menu keeps the controls visible.');
+        reader.toolbar.dropdownOpen = false;
         reader.controls.metronomeOpen = true;
-        reader.scrollScore(500);
+        reader.scrollScore(540);
         assert(!reader.controlsHidden(), 'The open metronome stays accessible.');
         reader.controls.metronomeOpen = false;
-        reader.scrollScore(560);
+        reader.scrollScore(600);
         assert(reader.controlsHidden());
         reader.fullscreen(false);
-        assert(!reader.controlsHidden(), 'Leaving full screen restores the footer immediately.');
+        assert(!reader.controlsHidden(), 'Leaving full screen restores both toolbars immediately.');
         reader.scroll(580);
         assert.strictEqual(reader.hidden(), mobile, 'Only the mobile page menu hides after full screen.');
     }

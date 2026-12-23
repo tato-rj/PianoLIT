@@ -22,16 +22,21 @@
     --score-controls-bottom: max(var(--webapp-navigation-bottom), calc(8px + var(--playlist-player-height, 0px)));
 }
 
+.score-editor.is-fullscreen .score-toolbar {
+    --scroll-away-y: calc(-100% - 16px);
+}
+
 .score-editor.is-fullscreen .score-footer {
     --webapp-navigation-bottom: var(--score-controls-bottom);
 }
 
 .webapp-navigation,
+.score-editor.is-fullscreen .score-toolbar,
 .score-editor.is-fullscreen .score-footer {
     transition: transform 220ms ease;
 
     &.is-scrolled-away {
-        transform: translateY(calc(100% + var(--webapp-navigation-bottom) + 16px));
+        transform: translateY(var(--scroll-away-y, calc(100% + var(--webapp-navigation-bottom) + 16px)));
         pointer-events: none;
     }
 }
@@ -131,6 +136,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .score-editor.is-fullscreen .score-toolbar,
     .score-editor.is-fullscreen .score-footer,
     .webapp-navigation,
     .webapp-navigation .menu-link { transition: none; }

@@ -20,7 +20,7 @@ module.exports = async function () {
     };
     const head = {children: [], appendChild(child) { this.children.push(child); child.parent = this; }};
     const document = {body, head, createElement: element, createElementNS: (namespace, tag) => element(tag)};
-    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../resources/js/views/score-editor.js'), 'utf8'), {window, document, setTimeout, clearTimeout, Blob: class { constructor(parts) { this.size = Buffer.byteLength(parts.join("")); } }});
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../resources/js/views/score-editor.js'), 'utf8'), {window, document, Event, setTimeout, clearTimeout, Blob: class { constructor(parts) { this.size = Buffer.byteLength(parts.join("")); } }});
     const {Markings, Editor, point, roundPoint} = window.ScoreEditor;
     // Toolbar icons precede the annotation SVG after the Lucide migration.
     // Exercise construction and painting so an icon can never become the drawing layer.
@@ -763,9 +763,12 @@ module.exports = async function () {
     const protectedButton = {disabled: false, click: () => { protectedClicks++; }};
     const outsideTarget = {closest: selector => selector === 'button, a' ? protectedButton : null};
     const scoreTarget = {isScore: true, closest: () => null};
-    zoomProtection.root = {classList: {contains: () => protectedFullscreen}};
+    const scoreTaps = [];
+    zoomProtection.tool = 'read';
+    zoomProtection.root = {classList: {contains: () => protectedFullscreen}, dispatchEvent: event => scoreTaps.push(event.type)};
     zoomProtection.scroller = {contains: target => !!target.isScore};
-    const protectedEvent = changes => pinchEvent(Object.assign({type: 'touchend', timeStamp: 0, touches: [], target: outsideTarget}, changes));
+    const protectedEvent = changes => pinchEvent(Object.assign({type: 'touchend', timeStamp: 0, touches: [],
+        changedTouches: [{clientX: 10, clientY: 20}], target: outsideTarget}, changes));
     for (const type of ['wheel', 'gesturestart', 'gesturechange', 'gestureend', 'touchstart', 'touchmove', 'touchend', 'dblclick']) {
         const event = protectedEvent({type, ctrlKey: true, touches: [{clientX: 0, clientY: 0}, {clientX: 100, clientY: 0}]});
         zoomProtection.preventFullscreenPageZoom(event);
@@ -804,6 +807,7 @@ module.exports = async function () {
     assert.strictEqual(protectTap(300).defaultPrevented, true);
     assert.strictEqual(protectedClicks, 2, 'Disabled buttons never activate during double-tap protection');
     assert.strictEqual(protectTap(400, {target: scoreTarget}).defaultPrevented, true, 'Double taps on the score also cannot magnify the page');
+    assert.deepStrictEqual(scoreTaps, ['score:tap'], 'Only the tap on the score toggles controls, even when the browser click is suppressed.');
     const fieldTarget = {closest: () => ({})};
     assert.strictEqual(protectTap(500, {target: fieldTarget}).defaultPrevented, false, 'Native input focus/pickers remain available');
     protectTap(600);
@@ -811,7 +815,39 @@ module.exports = async function () {
     zoomProtection.preventFullscreenPageZoom(protectedEvent({type: 'touchmove', timeStamp: 710, touches: [{clientX: 60, clientY: 80}]}));
     const swipeEnd = protectedEvent({timeStamp: 750}); zoomProtection.preventFullscreenPageZoom(swipeEnd);
     assert.strictEqual(swipeEnd.defaultPrevented, false, 'Swipes are not mistaken for repeated taps');
+    for (const tool of ['pen', 'text', 'highlight', 'erase']) {
+        zoomProtection.tool = tool;
+        protectTap(900, {target: scoreTarget});
+    }
+    zoomProtection.tool = 'read';
+    protectTap(1000, {target: {isScore: true, closest: selector => selector.includes('[data-mark-id]') ? {} : null}});
+    const touch = (type, timeStamp, touches) => zoomProtection.preventFullscreenPageZoom(
+        protectedEvent({type, timeStamp, touches, target: scoreTarget}));
+    const finger = {clientX: 10, clientY: 20};
+    touch('touchstart', 1100, [finger]); touch('touchmove', 1120, [{clientX: 40, clientY: 35}]); touch('touchend', 1200, []);
+    touch('touchstart', 1300, [finger]); touch('touchstart', 1310, [finger, finger]); touch('touchend', 1400, []);
+    touch('touchstart', 1500, [finger]); touch('touchcancel', 1510, []); touch('touchend', 1550, []);
+    touch('touchstart', 1600, [finger]); touch('touchend', 2100, []);
+    const pointer = (type, changes) => zoomProtection.preventFullscreenPageZoom(Object.assign({
+        type, isPrimary: true, pointerType: 'mouse', button: 0, timeStamp: 2200,
+        clientX: 10, clientY: 20, target: scoreTarget
+    }, changes));
+    zoomProtection.tool = 'pen';
+    pointer('pointerdown', {pointerType: 'touch'});
+    zoomProtection.tool = 'read'; // Existing outside-sheet handling deselects the pen in the margin.
+    touch('touchstart', 2200, [finger]);
+    pointer('pointerup', {pointerType: 'touch'});
+    touch('touchend', 2240, []);
+    assert.strictEqual(scoreTaps.length, 1, 'A tap that deselects a drawing tool cannot hide the controls.');
+    pointer('pointerdown'); pointer('pointermove', {clientX: 80}); pointer('pointerup');
+    pointer('pointerdown', {button: 2}); pointer('pointerup', {button: 2});
+    assert.strictEqual(scoreTaps.length, 1, 'Drawing tools, text marks, drags, pinches, canceled gestures, holds and touch pointer events do not toggle controls.');
+    pointer('pointerdown'); pointer('pointerup');
+    protectTap(2400, {target: scoreTarget});
+    assert.strictEqual(scoreTaps.length, 3, 'Mouse clicks and single taps each toggle once.');
     protectedFullscreen = false;
+    protectTap(2600, {target: scoreTarget});
+    assert.strictEqual(scoreTaps.length, 3, 'Taps in normal view leave the controls alone.');
     const exited = protectedEvent({type: 'wheel', ctrlKey: true}); zoomProtection.preventFullscreenPageZoom(exited);
     assert.strictEqual(exited.defaultPrevented, false, 'Leaving fullscreen restores page zoom');
 

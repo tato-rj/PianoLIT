@@ -1,5 +1,15 @@
 # PianoLIT code review — 2026-09-22
 
+### 2026-12-22 — Tap a full-screen score to toggle both toolbars (P3, implemented locally)
+
+- Zoomed panning can suppress browser clicks. `views/score-editor.js` now recognizes a tap or primary click in full-screen reading mode with the existing movement and duration limits. It checks the tool at the start and end so a tap that deselects a tool in the margin cannot also hide the bars. `components/webapp-navigation.js` reuses the scroll controls' visibility state, animation and reduced-motion behavior.
+- The navigation and editor tests cover annotation tools, cancellations, holds, drags, pinches and switching between tapping and scrolling. Chrome and WebKit verified taps, mouse clicks, zoom, all four tools, the score margin and full-screen exit on a simulated score. Chrome touch emulation also verified page swipes and pinch zoom. The focused checks and 27 isolated PHP tests passed. The full JavaScript suite still stops in the unrelated admin editor fixture. Physical phone verification and deployment remain pending.
+
+### 2026-12-22 — Slide the annotation toolbar up in full-screen scores (P3, implemented locally)
+
+- The annotation toolbar stayed visible while the footer slid away. `components/webapp-navigation.js` now applies one scroll decision to both bars. `_webapp-navigation.scss` reverses the top bar's direction and shares the 220 ms transition and reduced-motion rule. Keyboard focus, open annotation menus and the metronome keep the bars visible. Normal score viewing and mobile APIs are unchanged.
+- The production build, `tests/js/webapp-navigation.test.cjs`, score and player checks and 27 isolated PHP tests passed. Chrome and WebKit verified opposite movement, stable score position, tool selection, Escape and reentry at 390, 1024 and 1440 px using a simulated score. The full JavaScript run still stops at the unrelated missing `document` in `admin-subdomain.js`. Physical phone verification and deployment remain pending.
+
 ### 2026-12-22 — Hide score controls while scrolling down in full screen (P3, implemented locally)
 
 - The full-screen score scrolls inside the editor, so the window scroll listener missed it. `components/webapp-navigation.js` now applies the existing menu thresholds to the editor at every width in full screen. Leaving full screen restores the footer and resumes tracking the page.
