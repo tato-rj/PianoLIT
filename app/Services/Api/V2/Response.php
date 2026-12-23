@@ -6,6 +6,9 @@ class Response
 {
     public static function exception(\Throwable $error)
     {
+        if ($error instanceof \App\Services\Pieces\ScoreAnnotationConflict) {
+            return self::error($error->errorCode, $error->getMessage(), 409);
+        }
         if ($error instanceof MatchTourFailure || $error instanceof FavoriteFailure) {
             return self::error($error->errorCode, $error->getMessage(), $error->status);
         }

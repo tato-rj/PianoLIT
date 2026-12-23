@@ -69,6 +69,8 @@ class ApiV2PieceTest extends ReviewTestCase
             ->assertJsonPath('data.media.performance.url', null)
             ->assertJsonPath('data.media.score.pdf_url', null)
             ->assertJsonPath('data.media.score.mode', 'blocked')
+            ->assertJsonPath('data.account.annotations_supported', false)
+            ->assertJsonPath('data.media.score.can_download', false)->assertJsonPath('data.media.score.can_print', false)
             ->assertJsonPath('data.media.audio.tracks.0.url', null);
         $this->assertSame(12.25, $response->json('data.media.performance.moments.0.start_seconds'));
         $this->assertSame('Listen to the shared melody.', $response->json('data.media.performance.moments.0.comment'));
@@ -85,6 +87,8 @@ class ApiV2PieceTest extends ReviewTestCase
         $response = $this->detail()->assertOk()->assertJsonPath('data.access.basis', 'super_user')
             ->assertJsonPath('data.media.performance.url', $this->video->video_url)
             ->assertJsonPath('data.media.score.mode', 'full')
+            ->assertJsonPath('data.account.annotations_supported', true)
+            ->assertJsonPath('data.media.score.can_download', true)->assertJsonPath('data.media.score.can_print', true)
             ->assertJsonPath('data.media.audio.mode', 'full')
             ->assertJsonPath('data.piece.composer.biography', 'Shared composer biography.');
         $this->assertStringEndsWith('/storage/fixtures/score.pdf', $response->json('data.media.score.pdf_url'));
@@ -111,7 +115,9 @@ class ApiV2PieceTest extends ReviewTestCase
     {
         $schedule = app(\App\Services\FreePickSchedule::class);
         $schedule->schedule($this->piece);
-        $this->detail()->assertOk()->assertJsonPath('data.access.basis', 'free_pick')->assertJsonPath('data.media.score.mode', 'full');
+        $this->detail()->assertOk()->assertJsonPath('data.access.basis', 'free_pick')->assertJsonPath('data.media.score.mode', 'full')
+            ->assertJsonPath('data.account.annotations_supported', true)
+            ->assertJsonPath('data.media.score.can_download', false)->assertJsonPath('data.media.score.can_print', false);
         $next = Model::withoutEvents(function () { return create(Piece::class, ['cover_path' => 'next.jpg']); });
         $schedule->schedule($next, now()->addDay());
         $this->travel(1)->days();
@@ -137,7 +143,9 @@ class ApiV2PieceTest extends ReviewTestCase
             $source = create($type, array_merge(['renews_at' => now()->addMonth()], $attributes));
             Membership::create(['user_id' => $this->user->id, 'source_id' => $source->id, 'source_type' => $type]);
         });
-        $this->detail()->assertOk()->assertJsonPath('data.access.full_media', $expected);
+        $this->detail()->assertOk()->assertJsonPath('data.access.full_media', $expected)
+            ->assertJsonPath('data.account.annotations_supported', $expected)
+            ->assertJsonPath('data.media.score.can_download', $expected)->assertJsonPath('data.media.score.can_print', $expected);
         Http::assertNothingSent();
     }
 
@@ -148,11 +156,15 @@ class ApiV2PieceTest extends ReviewTestCase
         $this->user->updateQuietly(['super_user' => true]);
         $this->detail()->assertOk()->assertJsonPath('data.about.description', null)->assertJsonPath('data.about.description_fallback', 'composer_biography')
             ->assertJsonPath('data.about.for_whom', null)->assertJsonPath('data.media.score.mode', 'external')
+            ->assertJsonPath('data.account.annotations_supported', false)
+            ->assertJsonPath('data.media.score.can_download', false)->assertJsonPath('data.media.score.can_print', false)
             ->assertJsonPath('data.media.score.purchase_url', 'https://publisher.example.test/buy')->assertJsonPath('data.media.score.pdf_url', null)->assertDontSee('do-not-leak.pdf');
         $this->piece->updateQuietly(['score_url' => null, 'score_path' => null, 'audio_path' => null, 'audio_path_rh' => null, 'audio_path_lh' => null]);
         DB::table('tutorials')->where('piece_id', $this->piece->id)->delete();
         $this->detail()->assertOk()->assertJsonPath('data.media.performance', null)->assertJsonPath('data.media.synthesia', null)
-            ->assertJsonPath('data.media.audio.mode', 'unavailable')->assertJsonPath('data.media.audio.tracks', [])->assertJsonPath('data.media.score.mode', 'unavailable');
+            ->assertJsonPath('data.media.audio.mode', 'unavailable')->assertJsonPath('data.media.audio.tracks', [])->assertJsonPath('data.media.score.mode', 'unavailable')
+            ->assertJsonPath('data.account.annotations_supported', false)
+            ->assertJsonPath('data.media.score.can_download', false)->assertJsonPath('data.media.score.can_print', false);
     }
 
     public function test_web_and_v2_use_the_same_page_content_and_do_not_change_legacy_serialization()

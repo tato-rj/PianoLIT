@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Api\V2\{AuthController, CollectionsController, DiscoverController, ExploreController, FavoriteFoldersController, MatchTourController, PiecesController};
+use App\Http\Controllers\Api\V2\{AuthController, CollectionsController, DiscoverController, ExploreController, FavoriteFoldersController, MatchTourController, PiecesController, ScoreAnnotationsController};
 use App\Http\Middleware\Api\V2\Authenticate;
 use Illuminate\Support\Facades\Route;
 
@@ -16,6 +16,10 @@ Route::middleware(Authenticate::class)->group(function () {
     Route::get('collections', [CollectionsController::class, 'index'])->name('collections.index');
     Route::get('collections/{collection}', [CollectionsController::class, 'show'])->where('collection', '[1-9][0-9]*')->name('collections.show');
     Route::get('pieces/{piece}', [PiecesController::class, 'show'])->where('piece', '[1-9][0-9]*')->name('pieces.show');
+    Route::prefix('pieces/{piece}/score/annotations')->where(['piece' => '[1-9][0-9]*'])->group(function () {
+        Route::get('', [ScoreAnnotationsController::class, 'show'])->name('pieces.score.annotations.show');
+        Route::put('', [ScoreAnnotationsController::class, 'update'])->name('pieces.score.annotations.update');
+    });
     Route::post('pieces/{piece}/view', [DiscoverController::class, 'view'])->where('piece', '[1-9][0-9]*')->name('pieces.view');
     Route::get('favorite-folders', [FavoriteFoldersController::class, 'index'])->name('favorite-folders.index');
     Route::middleware('throttle:30,1,v2-favorites-write:')->group(function () {

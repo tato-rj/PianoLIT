@@ -8,11 +8,16 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ScoreFiles
 {
+    public static function version(Piece $piece): string
+    {
+        return hash('sha256', (string) $piece->score_path);
+    }
+
     public function forPiece(Piece $piece): string
     {
         abort_unless($piece->isPublicDomain, 404);
         $version = request()->query('version');
-        abort_if($version !== null && $version !== hash('sha256', (string) $piece->score_path), 404);
+        abort_if($version !== null && $version !== self::version($piece), 404);
 
         return $this->saved($piece->score_path);
     }

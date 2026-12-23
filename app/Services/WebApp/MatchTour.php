@@ -240,7 +240,7 @@ class MatchTour
                 'id' => $piece->id, 'title' => $piece->name,
                 'composer' => $piece->composer->short_name,
                 'url' => URL::signedRoute('webapp.pieces.score.excerpt', [
-                    'piece' => $piece->id, 'version' => hash('sha256', $piece->score_path),
+                    'piece' => $piece->id, 'version' => \App\Services\Pieces\ScoreFiles::version($piece),
                 ]),
             ] : null;
         }

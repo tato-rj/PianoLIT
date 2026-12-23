@@ -1,6 +1,6 @@
 @php
     $scorePreview = isset($hasMediaAccess) && ! $hasMediaAccess;
-    $scoreVersion = hash('sha256', (string) $piece->score_path);
+    $scoreVersion = \App\Services\Pieces\ScoreFiles::version($piece);
     $scoreParameters = ['piece' => $piece, 'version' => $scoreVersion];
     $accessPolicy = app(\App\Services\WebApp\AccessPolicy::class);
     $scorePromptTarget = $accessPolicy->promptTarget(auth('web')->user(), 'score', $piece);

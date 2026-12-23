@@ -4,6 +4,7 @@ namespace App\Services\Api\V2;
 
 use App\{Piece, Tutorial, User};
 use App\Services\Discover\Artwork;
+use App\Services\Pieces\ScoreFiles;
 use App\Services\WebApp\PieceCards;
 
 /** Allowlisted detail DTOs; shared Eloquent serialization remains untouched. */
@@ -22,10 +23,7 @@ class PieceResponse
         $header['composer']['biography'] = (string) $piece->composer->biography;
         $header['composer'] += $summary->composerProfileFields($piece->composer);
 
-        $scoreFile = $piece->isPublicDomain && $piece->hasScore(true);
-        $pdfUrl = $scoreFile ? $this->url($piece->score) : null;
-        $purchaseUrl = !$piece->isPublicDomain ? $this->url($piece->score_url) : null;
-        $scoreMode = !$piece->isPublicDomain ? ($purchaseUrl ? 'external' : 'unavailable') : (!$pdfUrl ? 'unavailable' : ($access['full_media'] ? 'full' : 'blocked'));
+        $score = $this->score($piece, $access);
         $audioMoments = collect(optional($piece->tutorials->first())->listeningMoments() ?: [])
             ->map(function ($moment) { return $this->moment($moment, false); })->values()->all();
         $recommendations = $content['recommendationRows']->map(function ($row) use ($summary) {
@@ -58,7 +56,7 @@ class PieceResponse
             ],
             'account' => [
                 'is_favorited' => count(app(FavoriteFolders::class)->folderIds($user, $piece->id)) > 0,
-                'favorite_writes_supported' => true, 'annotations_supported' => false,
+                'favorite_writes_supported' => true, 'annotations_supported' => $score['mode'] === 'full',
                 'history_path' => '/api/v2/pieces/'.$piece->id.'/view',
             ],
             'access' => $access,
@@ -78,13 +76,7 @@ class PieceResponse
                         })->values()->all(),
                     'moments' => $audioMoments,
                 ],
-                'score' => [
-                    'mode' => $scoreMode, 'is_public_domain' => (bool) $piece->isPublicDomain,
-                    'pdf_url' => $scoreMode === 'full' ? $pdfUrl : null,
-                    'purchase_url' => $scoreMode === 'external' ? $purchaseUrl : null,
-                    'version' => $scoreFile ? hash('sha256', $piece->score_path) : null,
-                    'editor' => $piece->score_editor, 'publisher' => $piece->score_publisher, 'copyright' => $piece->score_copyright,
-                ],
+                'score' => $score,
             ],
             'timeline' => [
                 'period' => $content['timelinePeriod'],
@@ -107,6 +99,24 @@ class PieceResponse
                 return ['id' => (string) $video->id, 'thumbnail_url' => $this->url($video->thumbnail), 'piece' => $summary->piece($video->piece)];
             })->values()->all(),
             'share_url' => route('webapp.pieces.show', $piece),
+        ];
+    }
+
+    public function score(Piece $piece, array $access): array
+    {
+        $scoreFile = $piece->isPublicDomain && $piece->hasScore(true);
+        $pdfUrl = $scoreFile ? $this->url($piece->score) : null;
+        $purchaseUrl = !$piece->isPublicDomain ? $this->url($piece->score_url) : null;
+        $scoreMode = !$piece->isPublicDomain ? ($purchaseUrl ? 'external' : 'unavailable') : (!$pdfUrl ? 'unavailable' : ($access['full_media'] ? 'full' : 'blocked'));
+        $export = $scoreMode === 'full' && in_array($access['basis'], ['membership', 'super_user'], true);
+
+        return [
+            'mode' => $scoreMode, 'is_public_domain' => (bool) $piece->isPublicDomain,
+            'pdf_url' => $scoreMode === 'full' ? $pdfUrl : null,
+            'purchase_url' => $scoreMode === 'external' ? $purchaseUrl : null,
+            'version' => $scoreFile ? ScoreFiles::version($piece) : null,
+            'editor' => $piece->score_editor, 'publisher' => $piece->score_publisher, 'copyright' => $piece->score_copyright,
+            'can_download' => $export, 'can_print' => $export,
         ];
     }
 
