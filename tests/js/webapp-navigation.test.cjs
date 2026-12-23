@@ -20,7 +20,8 @@ function setup(controlsHeight, player) {
     const editor = {scrollTop: 0, scrollHeight: 1500, clientHeight: 800,
         fullscreen: false, classList: {contains: name => name === 'is-fullscreen' && editor.fullscreen},
         querySelectorAll: selector => selector === '.score-toolbar, .score-footer' ? [toolbar, controls] : [],
-        querySelector: selector => (selector.includes('.dropdown-menu.show') && toolbar.dropdownOpen) ||
+        querySelector: selector => (selector.includes('[data-tool][aria-pressed="true"]') && toolbar.toolSelected) ||
+            (selector.includes('.dropdown-menu.show') && toolbar.dropdownOpen) ||
             (selector.includes('.score-metronome-panel:not([hidden])') && controls.metronomeOpen),
         addEventListener: (name, callback) => { scoreEvents[name] = callback; }};
     const controls = controlsHeight === undefined ? null : {
@@ -47,6 +48,11 @@ function setup(controlsHeight, player) {
         },
         fullscreen(on) { editor.fullscreen = on; editor.notify(); },
         tapScore() { scoreEvents['score:tap'](); },
+        turnPage(y = 0) {
+            editor.scrollTop = y;
+            scoreEvents['score:pagechange']();
+            this.scrollScore(y);
+        },
         scrollScore(y, ms = 16) { clock += ms; editor.scrollTop = y; scoreEvents.scroll(); frames.splice(0).forEach(callback => callback()); },
         pin: value => { pinned = value; },
         dimensions: (h, b) => { height = h; bottom = b; api.measure(); },
@@ -94,8 +100,29 @@ function main() {
         reader.scrollScore(0);
         reader.tapScore(); reader.tapScore();
         assert(!reader.controlsHidden(), 'A second tap reveals both controls.');
+        reader.toolbar.toolSelected = true;
+        reader.scrollScore(150);
+        reader.scrollScore(300);
+        assert(!reader.controlsHidden(), 'Scrolling while annotating keeps both toolbars visible.');
+        reader.toolbar.toolSelected = false;
+        reader.scrollScore(0);
         reader.scrollScore(120);
         assert(reader.controlsHidden() && !reader.hidden(), 'A fast scroll in the score hides both toolbars.');
+        reader.turnPage();
+        assert(reader.controlsHidden(), 'Automatically returning to the top keeps both controls hidden.');
+        reader.scrollScore(20);
+        assert(reader.controlsHidden(), 'The next page starts tracking scroll from its own position.');
+        reader.scrollScore(12);
+        assert(!reader.controlsHidden(), 'An actual upward scroll still reveals both controls.');
+        reader.turnPage();
+        assert(!reader.controlsHidden(), 'Visible controls stay visible across page turns.');
+        reader.scrollScore(60);
+        reader.tapScore();
+        reader.turnPage(10);
+        assert(reader.controlsHidden(), 'A shorter page cannot reveal controls hidden by a tap.');
+        reader.tapScore();
+        assert(!reader.controlsHidden(), 'A tap still restores the controls after turning a page.');
+        reader.scrollScore(120);
         reader.events.resize();
         reader.scrollScore(113);
         assert(reader.controlsHidden(), 'Resizing and small reversals keep the footer hidden.');

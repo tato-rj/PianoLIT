@@ -71,8 +71,18 @@ module.exports = async function () {
         contains: target => target.onSheet,
     });
     pageEditor.find = pageControl; pageEditor.all = () => [];
-    pageEditor.root = {contains: target => target.owned};
+    let fullscreenScore = false, sheetTop = 160, pageScrolls = 0;
+    const fullscreenPagePositions = [];
+    window.innerHeight = 800;
+    pageEditor.root = {contains: target => target.owned, classList: {contains: name => name === 'is-fullscreen' && fullscreenScore},
+        dispatchEvent(event) {
+            if (fullscreenScore && event.type === 'score:pagechange') fullscreenPagePositions.push(this.scrollTop);
+        },
+        scrollIntoView() { pageScrolls++; }};
     pageEditor.sheet = pageControl('.score-sheet'); pageEditor.svg = pageControl('.score-markings');
+    pageEditor.sheet.getBoundingClientRect = () => ({top: sheetTop, height: 800});
+    pageControl('.score-toolbar').getBoundingClientRect = () => ({bottom: 84});
+    pageControl('.score-footer').getBoundingClientRect = () => ({top: 720});
     pageEditor.scroller = {clientWidth: 680};
     pageEditor.canvas = {getContext: () => ({drawImage() {}})};
     pageEditor.pdf = {numPages: 3, getPage: async () => ({
@@ -116,6 +126,31 @@ module.exports = async function () {
         pageListeners.pointerdown({target: {closest: value => value === 'button[data-prev], button[data-next]' ? {owned: false} : null}});
         assert.strictEqual(pageEditor.tool, 'read', 'Page buttons outside this editor do not retain its tool');
     }
+
+    assert.strictEqual(pageScrolls, 0, 'Page turns leave an already visible sheet top in place.');
+    sheetTop = -300;
+    await pageControl('[data-next]').listeners.click();
+    assert.strictEqual(pageScrolls, 1, 'Normal view brings an offscreen page start back into view.');
+    await pageEditor.render(pageEditor.page);
+    assert.strictEqual(pageScrolls, 1, 'Rendering the current page again keeps the reading position.');
+    fullscreenScore = true;
+    pageEditor.root.scrollTop = 400;
+    pageEditor.scroller.scrollLeft = 72;
+    await pageEditor.render(pageEditor.page);
+    assert.strictEqual(pageEditor.root.scrollTop, 400, 'A full-screen zoom redraw keeps the vertical position.');
+    await pageControl('[data-prev]').listeners.click();
+    assert.strictEqual(pageEditor.root.scrollTop, 0, 'Previous page starts at the top of the full-screen viewer.');
+    assert.strictEqual(pageEditor.scroller.scrollLeft, 72, 'Turning the page preserves horizontal panning.');
+    pageEditor.root.scrollTop = 10;
+    sheetTop = 104;
+    await pageControl('[data-next]').listeners.click();
+    assert.strictEqual(pageEditor.root.scrollTop, 10, 'A visible page start below the toolbar stays in place.');
+    pageEditor.root.scrollTop = 50;
+    sheetTop = 64;
+    await pageControl('[data-next]').listeners.click();
+    assert.strictEqual(pageEditor.root.scrollTop, 0, 'A page start covered by the annotation toolbar is brought into view.');
+    assert.deepStrictEqual(fullscreenPagePositions, [0, 10, 0], 'Only page turns notify the menus, after settling the scroll position.');
+    assert.strictEqual(pageScrolls, 1, 'Full-screen page turns never scroll the background document.');
 
     const guest = Object.create(Editor.prototype);
     guest.url = ''; guest.page = 1; guest.pdf = null;

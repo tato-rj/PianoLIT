@@ -667,12 +667,23 @@
             });
         }
         renderError() { this.message('This page could not be displayed. Retry loading the score.', true); this.find('[data-retry-load]').hidden = false; }
+        showPageTop() {
+            const {top, height} = this.sheet.getBoundingClientRect();
+            if (!height) return; // The score tab may have closed while the page rendered.
+            const fullscreen = this.root.classList.contains('is-fullscreen');
+            const visibleTop = fullscreen ? Math.max(0, this.find('.score-toolbar').getBoundingClientRect().bottom) : 0;
+            const visibleBottom = Math.min(root.innerHeight, this.find('.score-footer').getBoundingClientRect().top);
+            if (top >= visibleTop && top < visibleBottom) return;
+            if (fullscreen) this.root.scrollTop = 0;
+            else this.root.scrollIntoView({block: 'start', inline: 'nearest', behavior: 'instant'});
+        }
         async render(number) {
             if (!this.pdf || number < 1 || number > this.pdf.numPages) return;
             if (this.rendering) { this.queuedPage = number; return; }
-            if (number !== this.page) this.stopPan();
+            const pageChanged = number !== this.page;
+            if (pageChanged) this.stopPan();
             this.finishTextDrag(); this.finishStroke();
-            if (number !== this.page) this.finishText();
+            if (pageChanged) this.finishText();
             this.rendering = true; this.controls();
             const id = ++this.renderId;
             let canvas;
@@ -700,6 +711,10 @@
                 this.find('[data-page-label]').textContent = number + ' / ' + this.pdf.numPages;
                 this.find('[data-zoom-label]').textContent = Math.round(this.zoom * 100) + '%';
                 this.paint(); this.positionText();
+                if (pageChanged) {
+                    this.showPageTop();
+                    this.root.dispatchEvent(new Event('score:pagechange'));
+                }
             } finally {
                 // Safari retains canvas backing stores after detached elements
                 // become unreachable; release the render buffer after copying.

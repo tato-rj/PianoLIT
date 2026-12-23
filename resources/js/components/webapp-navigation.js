@@ -79,6 +79,7 @@
     function pinned() {
         if (fullscreen) {
             if (focusedControl && focusedControl === doc.activeElement) return true;
+            if (score.querySelector('.score-toolbar [data-tool][aria-pressed="true"]')) return true;
             if (score.querySelector('.score-toolbar .dropdown-menu.show, .score-metronome-panel:not([hidden])')) return true;
         } else if (menu.contains(doc.activeElement)) return true;
         if (doc.querySelector('.account-page--prepared, .modal.show, .modal.showing, .offcanvas.show, .offcanvas.showing')) return true;
@@ -118,6 +119,10 @@
         syncFullscreen();
         new win.MutationObserver(syncFullscreen).observe(score, {attributes: true, attributeFilter: ['class']});
         score.addEventListener('scroll', onScroll, {passive: true});
+        score.addEventListener('score:pagechange', () => {
+            // Start measuring gestures from the new page, preserving both bars' visibility.
+            if (fullscreen) resetVisibility(hidden);
+        });
         score.addEventListener('score:tap', () => {
             if (fullscreen && !pinned()) resetVisibility(!hidden);
         });

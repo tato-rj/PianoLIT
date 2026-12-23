@@ -1,5 +1,16 @@
 # PianoLIT code review — 2026-09-22
 
+### 2026-12-22 — Preserve full-screen menu visibility across score pages (P3, fixed locally)
+
+- The automatic return to the top counted as an upward gesture and revealed hidden toolbars. After positioning a new page, `views/score-editor.js` sends `score:pagechange`. In full screen, `components/webapp-navigation.js` starts measuring scroll from that position with the current menu visibility. Taps, manual scrolling, keyboard access and annotation controls retain their existing behavior.
+- Chrome and WebKit reproduced the original reveal. Both verified forward and backward turns, shorter pages, no temporary reveal and immediate manual control at desktop and simulated phone sizes. The navigation and score editor tests and the production build passed. Deployment and physical phone verification remain pending.
+
+### 2026-12-22 — Keep drawing tools visible and show the start of a new score page (P3, fixed locally)
+
+- Scrolling could hide both full-screen toolbars while a drawing tool was active. `components/webapp-navigation.js` now checks the tool buttons' existing pressed state. Deselecting the tool restores normal scroll behavior.
+- Page turns previously kept the last vertical offset even when it hid the new page's opening. After a successful change of page, `views/score-editor.js` checks the sheet's top edge against the viewport and toolbars. It moves only the full-screen viewer or, in normal view, the document when needed. Zoom, horizontal position and selected tools are preserved. Same-page redraws leave the reading position alone.
+- The production build, focused JavaScript checks and 27 isolated PHP tests passed. Chrome and WebKit verified both directions, both views and all four tools with simulated scores at 390 and 1440 px, including trackpad turns on desktop. Chrome also verified a simulated two-finger pan. The full JavaScript suite still stops in the unrelated admin editor test because its fixture lacks `document`. Deployment and physical phone verification remain pending.
+
 ### 2026-12-22 — Keep full-screen score menus hidden after a tap and downward scroll (P3, fixed locally)
 
 - The navigation rule for the first 32 px revealed both bars after just 2 px of downward movement. `components/webapp-navigation.js` now skips that rule when the full-screen score bars are already hidden. A second tap or an 8 px upward scroll still brings them back. Page navigation and the animation are unchanged.
