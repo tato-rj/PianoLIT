@@ -76,7 +76,23 @@ function main() {
         assert(!reader.hidden() && !reader.controlsHidden(), 'Full screen starts with a fresh scroll position.');
         reader.tapScore();
         assert(reader.controlsHidden() && !reader.hidden(), 'A tap hides both controls even at the top of the score.');
+        for (const y of [2, 12, 32, 33, 60, 96, 120]) {
+            reader.scrollScore(y);
+            assert(reader.controlsHidden(), 'Scrolling down after a tap keeps both toolbars hidden at ' + y + 'px.');
+        }
         reader.tapScore();
+        assert(!reader.controlsHidden(), 'A second tap reveals both controls after scrolling down.');
+        reader.scrollScore(0);
+        reader.tapScore();
+        reader.scrollScore(0);
+        assert(reader.controlsHidden(), 'A pending scroll event at the top does not undo a tap.');
+        reader.scrollScore(16);
+        reader.scrollScore(14);
+        assert(reader.controlsHidden(), 'Small reversals near the top do not undo a tap.');
+        reader.scrollScore(8);
+        assert(!reader.controlsHidden(), 'The usual upward threshold also works near the top.');
+        reader.scrollScore(0);
+        reader.tapScore(); reader.tapScore();
         assert(!reader.controlsHidden(), 'A second tap reveals both controls.');
         reader.scrollScore(120);
         assert(reader.controlsHidden() && !reader.hidden(), 'A fast scroll in the score hides both toolbars.');

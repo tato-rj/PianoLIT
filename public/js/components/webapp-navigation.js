@@ -95,7 +95,9 @@
         if (now - lastTime > 180) direction = travel = 0;
         lastY = y;
         lastTime = now;
-        if (!canHide() || y <= 32 || pinned()) { reveal(); return; }
+        // A tap can hide the score controls even in the first 32px. Keep the normal upward threshold there.
+        const showNearTop = y <= 32 && !(fullscreen && hidden);
+        if (!canHide() || showNearTop || pinned()) { reveal(); return; }
         if (!delta) return;
         const nextDirection = delta > 0 ? 1 : -1;
         if (nextDirection !== direction) { direction = nextDirection; travel = 0; }

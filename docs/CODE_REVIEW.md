@@ -1,5 +1,10 @@
 # PianoLIT code review — 2026-09-22
 
+### 2026-12-22 — Keep full-screen score menus hidden after a tap and downward scroll (P3, fixed locally)
+
+- The navigation rule for the first 32 px revealed both bars after just 2 px of downward movement. `components/webapp-navigation.js` now skips that rule when the full-screen score bars are already hidden. A second tap or an 8 px upward scroll still brings them back. Page navigation and the animation are unchanged.
+- `tests/js/webapp-navigation.test.cjs` reproduced the failure before the fix. Chrome and WebKit reproduced it on the original build and verified continuous hiding through 122 px on the updated build at 390 and 1440 px. The production build and focused navigation, score and metronome tests passed. Deployment and physical phone verification remain pending.
+
 ### 2026-12-22 — Tap a full-screen score to toggle both toolbars (P3, implemented locally)
 
 - Zoomed panning can suppress browser clicks. `views/score-editor.js` now recognizes a tap or primary click in full-screen reading mode with the existing movement and duration limits. It checks the tool at the start and end so a tap that deselects a tool in the margin cannot also hide the bars. `components/webapp-navigation.js` reuses the scroll controls' visibility state, animation and reduced-motion behavior.
