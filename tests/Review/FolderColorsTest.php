@@ -21,7 +21,7 @@ class FolderColorsTest extends ReviewTestCase
     {
         $sass = file_get_contents(resource_path('sass/shared/_tokens.scss'));
         preg_match('/\$pastel-palette:\s*\((.*?)\);/s', $sass, $map);
-        preg_match_all('/([a-z]+):\s*#[a-f0-9]+/', $map[1], $names);
+        preg_match_all("/'([a-z]+)':\s*#[a-f0-9]+/", $map[1], $names);
         $this->assertSame($names[1], FolderPalette::COLORS);
     }
 

@@ -15,10 +15,13 @@ class FavoritesController extends Controller
         $folder = $request->filled('folder_id') ? $user->favoriteFolders()->findOrFail($request->folder_id) : null;
         $access = app(\App\Services\WebApp\FavoriteAccess::class);
         $status = \Illuminate\Support\Facades\DB::transaction(function () use ($user, $piece, $folder, $access) {
-            $access->lock($user);
+            if ($folder) $folder = $access->lockedFolder($user, $folder->id);
+            else $access->lock($user);
             // Removing a saved favorite always remains possible, even above a cap.
             if (!Favorite::retrieve($user, $piece, $folder)->exists()) $access->assertAdd($user, $folder);
-            return Favorite::toggle($user, $piece, $folder);
+            $saved = Favorite::toggle($user, $piece, $folder);
+            if ($folder) $folder->touch();
+            return $saved;
         });
 
         $request->attributes->set('activity.action', ['type' => 'favorite_changed', 'metadata' => ['result' => $status, 'folder_id' => $request->folder_id]]);

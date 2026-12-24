@@ -4,7 +4,8 @@ namespace App\Services\WebApp;
 
 use App\{Favorite, FavoriteFolder, User};
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\{Rule, ValidationException};
+use App\Support\FolderPalette;
 
 class FavoriteAccess
 {
@@ -12,6 +13,63 @@ class FavoriteAccess
     {
         // Serialize web/v2 additions per owner so concurrent requests share each cap.
         DB::table('users')->where('id', $user->id)->lockForUpdate()->first();
+    }
+
+    public function lockedFolder(User $user, $id): FavoriteFolder
+    {
+        $this->lock($user);
+        return $user->favoriteFolders()->lockForUpdate()->findOrFail($id);
+    }
+
+    // Called inside the same owner transaction on both transports.
+    private function uniqueName(User $user, string $name, ?FavoriteFolder $folder = null): void
+    {
+        $unique = Rule::unique('favorite_folders')->where('user_id', $user->id);
+        if ($folder) $unique->ignore($folder->id);
+        validator(['name' => $name], ['name' => [$unique]],
+            ['name.unique' => 'You already have a folder with this name.'])->validate();
+    }
+
+    public function createFolder(User $user, string $name, ?string $color): FavoriteFolder
+    {
+        $this->uniqueName($user, $name);
+        $colors = FolderPalette::preserveExisting($user->id);
+        return FavoriteFolder::create(['user_id' => $user->id, 'name' => $name,
+            'web_color' => $color ?? FolderPalette::suggest($colors)]);
+    }
+
+    public function editFolder(User $user, FavoriteFolder $folder, array $attributes): void
+    {
+        if (isset($attributes['name'])) $this->uniqueName($user, $attributes['name'], $folder);
+        FolderPalette::preserveExisting($user->id);
+        $folder->update($attributes);
+    }
+
+    public function removeFolder(User $user, FavoriteFolder $folder): void
+    {
+        FolderPalette::preserveExisting($user->id);
+        $folder->delete();
+    }
+
+    public function canEdit(User $user): bool
+    {
+        return app(AccessPolicy::class)->cap('folders', $user) !== 0;
+    }
+
+    public function canOrder(User $user): bool
+    {
+        return $this->canEdit($user) && app(AccessPolicy::class)->cap('folder_pieces', $user) !== 0;
+    }
+
+    public function reorder(FavoriteFolder $folder, array $ids, string $field = 'ids'): void
+    {
+        $current = MyPieces::visibleRows($folder->favorites(), $folder)
+            ->lockForUpdate()->pluck('favorites.id')->all();
+        if (count($current) !== count($ids) || array_diff($current, $ids)) {
+            throw ValidationException::withMessages([$field => 'Include each piece in this folder exactly once.']);
+        }
+        $folder->sort(array_values($ids));
+        $folder->touch();
     }
 
     public function canCreate(User $user, int $count)

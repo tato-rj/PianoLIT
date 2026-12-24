@@ -143,32 +143,18 @@ class TabsController extends Controller
     public function myPieces()
     {
         $user = auth('web')->user();
-        $folders = $user && app(\App\Services\WebApp\AccessPolicy::class)->cap('folders', $user) !== 0 ? $user->favoriteFolders()->alphabetical('name')->get() : collect();
-        $folderPreviews = collect();
-        $folderSearch = collect();
+        $library = app(\App\Services\WebApp\MyPieces::class);
+        $policy = app(\App\Services\WebApp\AccessPolicy::class);
+        $folders = $user && $policy->cap('folders', $user) !== 0 ? $library->folders($user) : collect();
+        $folderPreviews = $folderSearch = $suggestions = collect();
         if ($user) {
-            // Suggestions already need these favorites. Keep folder data on this web-only load.
-            $user->setRelation('favorites', $user->favorites()
-                ->withPivot('favorite_folder_id', 'order')
-                ->with('tags')
-                ->get());
-            $folderPieces = $user->favorites
-                ->filter(function ($piece) { return $piece->pivot->favorite_folder_id !== null; })
-                ->groupBy(function ($piece) { return $piece->pivot->favorite_folder_id; });
-            $folderPreviews = $folderPieces->map(function ($pieces) {
-                return $pieces->sortBy(function ($piece) { return $piece->pivot->order; })->take(2);
-            });
-            $folderSearch = $folderPieces->map(function ($pieces) {
-                return $pieces->map(function ($piece) {
-                    return implode(' ', [$piece->name, $piece->short_name, $piece->composer->name, $piece->composer->short_name]);
-                })->implode(' ');
-            });
+            $groups = $library->grouped($library->favorites($user));
+            if ($policy->cap('folder_pieces', $user) !== 0) {
+                $folderPreviews = $groups->map(fn ($pieces) => $pieces->take(2));
+                $folderSearch = $groups->map(fn ($pieces) => $pieces->map([$library, 'searchText'])->implode(' '));
+            }
+            $suggestions = $library->suggestions($user);
         }
-        if (app(\App\Services\WebApp\AccessPolicy::class)->cap('folder_pieces', $user) === 0) {
-            $folderPreviews = collect();
-            $folderSearch = collect();
-        }
-        $suggestions = app(\App\Services\WebApp\AccessPolicy::class)->available('personalization', $user) ? PieceCards::load($user->suggestions(20)->shuffle()->take(10)) : collect();
 
         return view('webapp.user.my-pieces.index', compact('folders', 'folderPreviews', 'folderSearch', 'suggestions'));
     }

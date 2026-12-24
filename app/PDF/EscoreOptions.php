@@ -7,6 +7,17 @@ class EscoreOptions
     public const DEFAULT_COLOR = '#00a2ff';
     public const IMAGE_COVER_DEFAULT_COLOR = '#ebebeb';
 
+    public static function defaults(string $name, ?string $description): array
+    {
+        return [
+            'title' => $name, 'subtitle' => 'A collection of pieces', 'comment' => $description ?: 'for piano',
+            'bottom_text' => 'PianoLIT eScore', 'color' => self::DEFAULT_COLOR,
+            'edition_notes' => $description ?: 'A personal collection of piano pieces, selected from my repertoire.',
+            'cover_style' => 'modern', 'page_size' => 'letter', 'title_page' => false, 'page_numbers' => true,
+            'composer_names' => true, 'include_edition' => true, 'blank_pages' => false,
+        ];
+    }
+
     public static function rules()
     {
         return [

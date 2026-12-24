@@ -5,8 +5,7 @@ namespace App\Services\Api\V2;
 use App\{Favorite, FavoriteFolder, Piece, User};
 use App\Services\WebApp\FavoriteAccess;
 use App\Support\FolderPalette;
-use Illuminate\Support\Facades\{DB, Validator};
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
 
 class FavoriteFolders
 {
@@ -14,11 +13,17 @@ class FavoriteFolders
 
     public function folderIds(User $user, $pieceId): array
     {
+        return $this->memberships($user, [$pieceId])[$pieceId] ?? [];
+    }
+
+    public function memberships(User $user, array $pieceIds): array
+    {
         // Both the saved record and its folder must belong to this account.
         return DB::table('favorites')->join('favorite_folders', 'favorite_folders.id', '=', 'favorites.favorite_folder_id')
             ->where('favorites.user_id', $user->id)->where('favorite_folders.user_id', $user->id)
-            ->where('favorites.piece_id', $pieceId)->orderBy('favorite_folders.id')
-            ->distinct()->pluck('favorite_folders.id')->map(function ($id) { return (string) $id; })->all();
+            ->whereIn('favorites.piece_id', $pieceIds)->orderBy('favorite_folders.id')
+            ->distinct()->get(['favorites.piece_id', 'favorite_folders.id'])->groupBy('piece_id')
+            ->map(fn ($rows) => $rows->pluck('id')->map(fn ($id) => (string) $id)->all())->all();
     }
 
     public function listing(User $user, string $pieceId): array
@@ -51,10 +56,10 @@ class FavoriteFolders
             if ($save && !$membership->exists()) {
                 $this->assertAllowed($access->additionRestriction($user, $folder));
                 Favorite::addTo($user, $piece, $folder);
-                $folder->sort();
+                $folder->sort()->touch();
             } elseif (!$save && $membership->exists()) {
                 $membership->delete();
-                $folder->sort();
+                $folder->sort()->touch();
             }
             // Already-saved PUT and already-absent DELETE also return current state.
             return $this->state($user, $folder, $pieceId);
@@ -67,7 +72,10 @@ class FavoriteFolders
             $access = app(FavoriteAccess::class);
             $access->lock($user);
             $pieceId = $input['piece_id'] ?? null;
-            $hash = hash('sha256', json_encode(['name' => $input['name'], 'piece_id' => $pieceId], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            // Keep pre-color receipt hashes byte-for-byte when color is omitted.
+            $payload = ['name' => $input['name'], 'piece_id' => $pieceId];
+            if (isset($input['color'])) $payload['color'] = $input['color'];
+            $hash = hash('sha256', json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
             if ($key) {
                 $receipts = DB::table('api_v2_favorite_folder_receipts')->where('user_id', $user->id)->where('idempotency_key', $key);
                 $receipt = (clone $receipts)->lockForUpdate()->first();
@@ -81,11 +89,8 @@ class FavoriteFolders
                 if ($receipt) $receipts->delete();
             }
             $piece = $pieceId !== null ? Piece::findOrFail($pieceId) : null;
-            Validator::make($input, ['name' => [Rule::unique('favorite_folders')->where('user_id', $user->id)]],
-                ['name.unique' => 'You already have a folder with this name.'])->validate();
             $this->assertAllowed($access->creationRestriction($user));
-            $colors = FolderPalette::preserveExisting($user->id);
-            $folder = FavoriteFolder::create(['user_id' => $user->id, 'name' => $input['name'], 'web_color' => FolderPalette::suggest($colors)]);
+            $folder = $access->createFolder($user, $input['name'], $input['color'] ?? null);
             if ($piece) {
                 $this->assertAllowed($access->additionRestriction($user, $folder));
                 Favorite::addTo($user, $piece, $folder);
@@ -98,6 +103,36 @@ class FavoriteFolders
         }, 3);
     }
 
+    public function modify(User $user, string $id, ?string $match, string $action, array $input = []): array
+    {
+        return DB::transaction(function () use ($user, $id, $match, $action, $input) {
+            $access = app(FavoriteAccess::class);
+            $folder = $access->lockedFolder($user, $id);
+            $response = app(MyPiecesResponse::class);
+            $response->checkRevision($folder, $match);
+
+            if ($action === 'delete') {
+                $access->removeFolder($user, $folder);
+                $count = $user->favoriteFolders()->count();
+                $pieces = Favorite::where('user_id', $user->id)->whereIn('favorite_folder_id',
+                    $user->favoriteFolders()->select('id')->getQuery())->whereHas('piece.composer')->count();
+                return ['deleted_folder_id' => $id, 'folder_count' => $count, 'piece_count' => $pieces,
+                    'can_create_folder' => $access->canCreate($user, $count)];
+            }
+            if (!$access->canOrder($user)) throw new FavoriteFailure('favorites_locked', 'Favorites are currently locked.', 403);
+            if ($action === 'order') {
+                $rows = $folder->favorites()->where('user_id', $user->id)->pluck('id', 'piece_id');
+                $ids = array_map(fn ($piece) => $rows->get($piece), $input['piece_ids']);
+                $access->reorder($folder, $ids, 'piece_ids');
+            } else {
+                $attributes = array_intersect_key($input, ['name' => true]);
+                if (isset($input['color'])) $attributes['web_color'] = $input['color'];
+                $access->editFolder($user, $folder, $attributes);
+            }
+            return $response->detail($user, $id);
+        }, 3);
+    }
+
     private function ownedFolder(User $user, $id): FavoriteFolder
     {
         return $user->favoriteFolders()->lockForUpdate()->findOrFail($id);
@@ -106,8 +141,10 @@ class FavoriteFolders
     private function state(User $user, FavoriteFolder $folder, ?string $pieceId): array
     {
         $ids = $pieceId !== null ? $this->folderIds($user, $pieceId) : [];
+        $color = FolderPalette::forUser($user->id)->get($folder->id);
         return $this->pieceState($pieceId, $ids) + [
             'folder' => ['id' => (string) $folder->id, 'name' => $folder->name,
+                'color' => $color, 'revision' => app(MyPiecesResponse::class)->revision($folder, $color),
                 'piece_count' => Favorite::where('user_id', $user->id)->where('favorite_folder_id', $folder->id)->count(),
                 'has_piece' => $pieceId !== null ? in_array((string) $folder->id, $ids, true) : null],
             'can_create_folder' => app(FavoriteAccess::class)->canCreate($user, $user->favoriteFolders()->count()),

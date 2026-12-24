@@ -8,6 +8,8 @@ Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttl
 // Capability URLs serve only prebuilt, bounded samples; never require/forward bearer.
 Route::get('match-tour-media/{asset}/{kind}', [MatchTourController::class, 'media'])
     ->where(['asset' => '[a-f0-9]{64}', 'kind' => 'audio|excerpt|sample'])->name('match-tour-media');
+Route::get('folder-escores/{asset}', [\App\Http\Controllers\Api\V2\FolderEscoreController::class, 'download'])
+    ->where('asset', '[a-f0-9]{64}')->name('folder-escores.download');
 Route::middleware(Authenticate::class)->group(function () {
     Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
     Route::get('discover', [DiscoverController::class, 'show'])->name('discover');
@@ -21,8 +23,19 @@ Route::middleware(Authenticate::class)->group(function () {
         Route::put('', [ScoreAnnotationsController::class, 'update'])->name('pieces.score.annotations.update');
     });
     Route::post('pieces/{piece}/view', [DiscoverController::class, 'view'])->where('piece', '[1-9][0-9]*')->name('pieces.view');
+    Route::get('my-pieces', [FavoriteFoldersController::class, 'library'])->name('my-pieces');
+    Route::get('my-pieces/suggestions', [FavoriteFoldersController::class, 'suggestions'])->name('my-pieces.suggestions');
+    Route::get('favorite-folders/{folder}', [FavoriteFoldersController::class, 'show'])
+        ->where('folder', '[1-9][0-9]*')->name('favorite-folders.show');
     Route::get('favorite-folders', [FavoriteFoldersController::class, 'index'])->name('favorite-folders.index');
     Route::middleware('throttle:30,1,v2-favorites-write:')->group(function () {
+        Route::prefix('favorite-folders/{folder}')->where(['folder' => '[1-9][0-9]*'])->group(function () {
+            Route::patch('', [FavoriteFoldersController::class, 'update'])->name('favorite-folders.update');
+            Route::delete('', [FavoriteFoldersController::class, 'destroy'])->name('favorite-folders.destroy');
+            Route::put('order', [FavoriteFoldersController::class, 'reorder'])->name('favorite-folders.reorder');
+            Route::post('escore', [FavoriteFoldersController::class, 'export'])
+                ->middleware('throttle:10,1,v2-folder-export:')->name('favorite-folders.export');
+        });
         Route::post('favorite-folders', [FavoriteFoldersController::class, 'store'])->name('favorite-folders.store');
         Route::put('favorite-folders/{folder}/pieces/{piece}', [FavoriteFoldersController::class, 'save'])
             ->where(['folder' => '[1-9][0-9]*', 'piece' => '[1-9][0-9]*'])->name('favorite-folders.save');

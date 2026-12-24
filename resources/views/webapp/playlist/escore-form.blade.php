@@ -1,5 +1,6 @@
 @component('components.dialogs.fullscreen.panel', ['id' => $escoreModalId, 'headingId' => $escoreId.'-heading', 'classes' => 'escore-modal'])
 @php
+    $defaults = \App\PDF\EscoreOptions::defaults($escoreName, $escoreDescription ?? null);
     $imageCover = !empty($escoreCoverImage);
     $coverDefaultColor = $imageCover ? \App\PDF\EscoreOptions::IMAGE_COVER_DEFAULT_COLOR : \App\PDF\EscoreOptions::DEFAULT_COLOR;
     $coverColors = ['#00a2ff' => 'Blue', '#c4e8dc' => 'Mint', '#fff0c4' => 'Cream', '#ffc4cb' => 'Rose', '#d5c4ff' => 'Lavender', '#d1d7e2' => 'Slate'];
@@ -7,8 +8,8 @@
 @endphp
 <form action="{{ $escoreUrl }}" method="POST" data-escore-form data-step="1" data-folder="{{ isset($folder) ? 'true' : 'false' }}">
     @csrf
-    <input type="hidden" name="cover_style" value="modern">
-    <input type="hidden" name="title_page" value="0">
+    <input type="hidden" name="cover_style" value="{{ $defaults['cover_style'] }}">
+    <input type="hidden" name="title_page" value="{{ (int) $defaults['title_page'] }}">
     @component('components.dialogs.fullscreen.header', ['headingId' => $escoreId.'-heading', 'title' => 'Create eScore', 'closeLabel' => 'Close eScore editor', 'headerClasses' => 'escore-header', 'closeClasses' => 'escore-close'])
         @slot('subtitle')Your eScore will include <strong data-escore-count>{{ $scoreCount }}</strong> <span data-escore-piece-label>{{ str_plural('piece', $scoreCount) }}</span> from this {{ isset($folder) ? 'folder' : 'collection' }}.@endslot
     @endcomponent
@@ -28,15 +29,15 @@
                     <label class="escore-custom-color" title="Choose a custom color"><span class="visually-hidden">Custom cover color</span><input type="color" name="color" value="{{ $coverDefaultColor }}" aria-label="Custom cover color"></label>
                 </div></fieldset>
                 <div class="escore-field"><label class="form-label" for="{{ $escoreId }}-title">Title</label><input class="form-control" id="{{ $escoreId }}-title" name="title" value="{{ $escoreName }}" maxlength="160" required></div>
-                <div class="escore-field"><label class="form-label" for="{{ $escoreId }}-subtitle">Subtitle <span class="text-muted">(optional)</span></label><input class="form-control" id="{{ $escoreId }}-subtitle" name="subtitle" value="A collection of pieces" maxlength="160"></div>
-                <div class="escore-field"><label class="form-label" for="{{ $escoreId }}-comment">Additional line <span class="text-muted">(optional)</span></label><textarea class="form-control" id="{{ $escoreId }}-comment" name="comment" maxlength="600" rows="2">{{ $escoreDescription ?: 'for piano' }}</textarea></div>
-                <div class="escore-field escore-bottom-field"><label class="form-label" for="{{ $escoreId }}-bottom">Bottom text <span class="text-muted">(optional)</span></label><input class="form-control" id="{{ $escoreId }}-bottom" name="bottom_text" value="PianoLIT eScore" maxlength="160"><p class="small text-muted mt-2 mb-0">created by {{ auth('web')->user()->full_name }}</p></div>
+                <div class="escore-field"><label class="form-label" for="{{ $escoreId }}-subtitle">Subtitle <span class="text-muted">(optional)</span></label><input class="form-control" id="{{ $escoreId }}-subtitle" name="subtitle" value="{{ $defaults['subtitle'] }}" maxlength="160"></div>
+                <div class="escore-field"><label class="form-label" for="{{ $escoreId }}-comment">Additional line <span class="text-muted">(optional)</span></label><textarea class="form-control" id="{{ $escoreId }}-comment" name="comment" maxlength="600" rows="2">{{ $defaults['comment'] }}</textarea></div>
+                <div class="escore-field escore-bottom-field"><label class="form-label" for="{{ $escoreId }}-bottom">Bottom text <span class="text-muted">(optional)</span></label><input class="form-control" id="{{ $escoreId }}-bottom" name="bottom_text" value="{{ $defaults['bottom_text'] }}" maxlength="160"><p class="small text-muted mt-2 mb-0">created by {{ auth('web')->user()->full_name }}</p></div>
             </section>
             <section data-escore-panel="2" aria-label="Piece selection" hidden>
                 <div class="escore-section-heading"><div><h2 class="h5 mb-1">Include pieces</h2><p class="small text-muted mb-0">Choose, reorder, and customize the table of contents.</p></div><span class="small text-muted" data-escore-selection-count>{{ $scoreCount }} of {{ $escorePieces->count() }} selected</span></div>
                 <div class="escore-piece-list border rounded" data-escore-piece-list>
                     @foreach($escorePieces as $piece)
-                    @php($eligible = $piece->score_path && $piece->is_public_domain && $piece->hasWebMediaAccess(auth('web')->user(), 'exports'))
+                    @php($eligible = !app(\App\Services\WebApp\FolderEscore::class)->exclusion(auth('web')->user(), $piece))
                     <article class="escore-piece-row {{ $eligible ? 'selected' : 'unavailable' }}" data-escore-piece="{{ $piece->id }}" data-eligible="{{ $eligible ? 'true' : 'false' }}">
                         <input class="form-check-input" type="checkbox" data-escore-select aria-label="Include {{ $piece->medium_name }}" @if($eligible) checked @else disabled @endif>
                         <button class="btn-raw text-muted escore-drag" type="button" data-escore-drag aria-label="Reorder {{ $piece->medium_name }}; use up and down arrow keys" @unless($eligible) disabled @endunless>@icon('grip-vertical', ['mr' => 0])</button>
@@ -51,14 +52,14 @@
             <section data-escore-panel="3" aria-label="Final details" hidden>
                 <h2 class="h5 mb-1">Final details</h2><p class="small text-muted mb-3">Review your eScore and make final adjustments.</p>
                 @foreach([
-                    'page_numbers' => ['Page numbers', 'Show page numbers in the eScore', true],
-                    'composer_names' => ['Composer names', 'Show composer names in the table of contents', true],
-                    'include_edition' => ['Include “About this edition” page', 'Add a page with information about this collection', true],
-                    'blank_pages' => ['Include blank pages between pieces', 'Add a blank page before each new piece', false],
+                    'page_numbers' => ['Page numbers', 'Show page numbers in the eScore', $defaults['page_numbers']],
+                    'composer_names' => ['Composer names', 'Show composer names in the table of contents', $defaults['composer_names']],
+                    'include_edition' => ['Include “About this edition” page', 'Add a page with information about this collection', $defaults['include_edition']],
+                    'blank_pages' => ['Include blank pages between pieces', 'Add a blank page before each new piece', $defaults['blank_pages']],
                 ] as $name => $setting)
                 <label class="escore-setting border rounded" for="{{ $escoreId }}-{{ $name }}"><span><span class="d-block">{{ $setting[0] }}</span><span class="small text-muted d-block mt-1">{{ $setting[1] }}</span></span><span class="form-check form-switch m-0"><input class="form-check-input" id="{{ $escoreId }}-{{ $name }}" type="checkbox" name="{{ $name }}" value="1" @if($setting[2]) checked @endif></span></label>
                 @endforeach
-                <div class="escore-edition-notes escore-field" data-escore-notes><label class="form-label" for="{{ $escoreId }}-notes">About this edition</label><textarea class="form-control" id="{{ $escoreId }}-notes" name="edition_notes" rows="2" maxlength="4000">{{ $escoreDescription ?: 'A personal collection of piano pieces, selected from my repertoire.' }}</textarea></div>
+                <div class="escore-edition-notes escore-field" data-escore-notes><label class="form-label" for="{{ $escoreId }}-notes">About this edition</label><textarea class="form-control" id="{{ $escoreId }}-notes" name="edition_notes" rows="2" maxlength="4000">{{ $defaults['edition_notes'] }}</textarea></div>
                 <div class="escore-paper-size border-top pt-3 mt-3"><label class="form-label" for="{{ $escoreId }}-size">Page size</label><select class="form-select" name="page_size" id="{{ $escoreId }}-size"><option value="letter">US Letter (8.5 × 11 in)</option><option value="a4">A4 (210 × 297 mm)</option></select></div>
             </section>
         </aside>
@@ -69,7 +70,7 @@
                 <div class="escore-page escore-book shadow-dark escore-page--pending" data-escore-main-page aria-busy="true">
                     <figure class="escore-cover-preview {{ !empty($escoreCoverImage) ? 'escore-cover-preview--image' : '' }}" data-escore-cover @if(!empty($escoreCoverImage)) data-escore-image-cover="true" @endif aria-label="Cover preview">
                         @if(!empty($escoreCoverImage))<img class="escore-cover-preview__image" src="{{ $escoreCoverImage }}" alt="">@endif
-                        <div class="escore-cover-preview__title" data-escore-preview="title">{{ $escoreName }}</div><div class="escore-cover-preview__subtitle" data-escore-preview="subtitle">A collection of pieces</div><div class="escore-cover-preview__description" data-escore-preview="comment">{{ $escoreDescription ?: 'for piano' }}</div><div class="escore-cover-preview__brand"><span data-escore-preview="bottom_text">PianoLIT eScore</span><small>created by {{ auth('web')->user()->full_name }}</small></div>
+                        <div class="escore-cover-preview__title" data-escore-preview="title">{{ $escoreName }}</div><div class="escore-cover-preview__subtitle" data-escore-preview="subtitle">{{ $defaults['subtitle'] }}</div><div class="escore-cover-preview__description" data-escore-preview="comment">{{ $defaults['comment'] }}</div><div class="escore-cover-preview__brand"><span data-escore-preview="bottom_text">PianoLIT eScore</span><small>created by {{ auth('web')->user()->full_name }}</small></div>
                     </figure>
                     <canvas data-escore-main-canvas hidden aria-label="Preview page"></canvas>
                 </div>

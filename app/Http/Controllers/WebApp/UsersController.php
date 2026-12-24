@@ -19,7 +19,9 @@ class UsersController extends Controller
 
         $policy = app(\App\Services\WebApp\AccessPolicy::class);
         if ($policy->cap('folders', auth('web')->user()) === 0) return redirect()->route('webapp.my-pieces')->with('error', 'Favorite folders are currently locked.');
-        $folder->loadMissing('favorites.piece.tags');
+        $folder->load(['favorites' => function ($query) use ($folder) {
+            \App\Services\WebApp\MyPieces::visibleRows($query, $folder)->with('piece.tags');
+        }]);
         $folder->loadMissing(['favorites.piece.tutorials' => function ($query) {
             $query->where('type', 'Performance')->orderBy('id')->with('moments');
         }]);
