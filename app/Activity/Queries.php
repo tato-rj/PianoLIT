@@ -3,6 +3,7 @@
 namespace App\Activity;
 
 use App\Support\AdminPagination;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class Queries
@@ -164,13 +165,51 @@ class Queries
             $first = $rows->keys()->merge($pieces->keys())->merge($media->keys())->merge($app->keys())->filter()->min();
             $start = ($first ? carbon($first) : now())->startOfDay();
         }
-        $days = [];
-        for ($day = $start->copy(); $day->lt($filters->end); $day->addDay()) {
-            $key = $day->toDateString();
-            $days[] = ['day' => $key, 'weekday' => $day->format('D'), 'date' => $day->format('M j'), 'total' => (int) ($rows[$key]->total ?? 0),
-                'pieces' => (int) ($pieces[$key]->total ?? 0), 'media_starts' => (int) ($media[$key]->total ?? 0), 'ios_requests' => (int) ($app[$key]->total ?? 0)];
+        // Accumulate the same scoped daily counts, including empty periods.
+        // The selected dates can cut the first and last calendar periods short.
+        $trend = [];
+        $day = $start->copy();
+        while ($day->lt($filters->end)) {
+            $next = $day->copy();
+            switch ($filters->interval) {
+                case 'weekly': $next->startOfWeek(Carbon::SUNDAY)->addWeek(); break;
+                case 'monthly': $next->startOfMonth()->addMonth(); break;
+                case 'yearly': $next->startOfYear()->addYear(); break;
+                default: $next->addDay();
+            }
+            $next = $next->min($filters->end);
+            $point = $this->trendLabels($filters->interval, $day, $next->copy()->subDay())
+                + ['total' => 0, 'pieces' => 0, 'media_starts' => 0, 'ios_requests' => 0];
+            for (; $day->lt($next); $day->addDay()) {
+                $key = $day->toDateString();
+                $point['total'] += (int) ($rows[$key]->total ?? 0);
+                $point['pieces'] += (int) ($pieces[$key]->total ?? 0);
+                $point['media_starts'] += (int) ($media[$key]->total ?? 0);
+                $point['ios_requests'] += (int) ($app[$key]->total ?? 0);
+            }
+            $trend[] = $point;
         }
-        return $days;
+        return $trend;
+    }
+
+    private function trendLabels($interval, Carbon $first, Carbon $last)
+    {
+        $day = $first->toDateString();
+        if ($interval === 'daily') {
+            return ['day' => $day, 'weekday' => $first->format('D'), 'date' => $first->format('M j')];
+        }
+
+        $range = $day;
+        $year = $first->format('Y');
+        $lines = $interval === 'yearly' ? [$year] : [$first->format('M'), $year];
+        if (!$first->isSameDay($last)) $range .= ' – '.$last->toDateString();
+        if ($interval === 'weekly') {
+            $dates = $first->format('M j');
+            if (!$first->isSameDay($last)) $dates .= '–'.$last->format($first->isSameMonth($last) ? 'j' : 'M j');
+            if (!$first->isSameYear($last)) $year .= '–'.$last->format('Y');
+            $lines = [$dates, $year];
+        }
+        return compact('day', 'range', 'lines');
     }
 
     public function appRequests(Filters $filters = null)

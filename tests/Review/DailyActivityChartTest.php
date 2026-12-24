@@ -124,4 +124,89 @@ class DailyActivityChartTest extends ReviewTestCase
             $this->assertCount($count, $trend);
         }
     }
+
+    public function test_interval_links_follow_the_default_window_and_keep_the_selected_platform_and_sort()
+    {
+        $this->travelTo(carbon('2026-12-24 12:00:00'));
+        $this->actingAs(create(Admin::class), 'admin');
+        $url = route('admin.analytics.users', ['platform' => ['app'], 'audience' => 'all', 'visit_sort' => 'duration', 'visit_order' => 'asc']);
+        foreach ([
+            ['daily', '2026-12-15', 'weekly'],
+            ['weekly', '2026-10-18', 'monthly'],
+            ['monthly', '2026-03-01', 'yearly'],
+            ['yearly', '2017-01-01', 'daily'],
+        ] as [$interval, $first, $next]) {
+            $response = $this->get($url)->assertOk()->assertSee(ucfirst($interval).' activity')
+                ->assertSee(ucfirst($interval).' counts and metric definitions');
+            $this->assertSame(['ios_requests'], array_keys($response->viewData('series')));
+            $this->assertSame('all', $response->viewData('filters')->values['audience']);
+            $this->assertSame('duration', $response->viewData('visitSort')->field);
+            $this->assertSame('asc', $response->viewData('visitSort')->order);
+            $this->assertSame($first, $response->viewData('filters')->start->toDateString());
+            $this->assertSame('2026-12-25', $response->viewData('filters')->end->toDateString());
+            $this->assertCount(10, $response->viewData('trend'));
+            $document = new \DOMDocument; @$document->loadHTML($response->getContent()); $xpath = new \DOMXPath($document);
+            $links = '//nav[@aria-label="Activity interval"]/a';
+            $this->assertCount(4, $xpath->query($links));
+            $this->assertSame(ucfirst($interval), $xpath->evaluate('string('.$links.'[@aria-current="true"])'));
+            $url = $xpath->evaluate('string('.$links.'[text()="'.ucfirst($next).'"]/@href)');
+            $this->assertStringEndsWith('#activity-chart', $url);
+        }
+    }
+
+    public function test_grouped_activity_respects_partial_calendar_periods_and_all_four_metric_totals()
+    {
+        $user = Model::withoutEvents(function () { return create(User::class); });
+        $this->visit($user->id, '2025-12-26 23:59:59');
+        $saturday = $this->visit($user->id, '2025-12-27 23:59:00');
+        $newYear = $this->visit($user->id, '2025-12-31 23:59:00');
+        $sunday = $this->visit($user->id, '2026-01-04 08:00:00');
+        $piece = ['resource_type' => 'piece', 'resource_id' => '1178'];
+        $this->event($saturday, 'page_view', '2025-12-28 00:00:00', $piece);
+        $this->event($newYear, 'media_play', '2025-12-31 23:59:59');
+        $this->event($newYear, 'media_play', '2026-01-01 00:00:00');
+        $this->event($newYear, 'page_view', '2026-01-03 23:59:59', $piece);
+        $this->event($sunday, 'media_play', '2026-01-04 08:01:00');
+        foreach (['2025-12-27', '2025-12-28', '2026-01-03', '2026-01-05', '2026-01-06'] as $day) {
+            $this->event(null, 'request', $day.' 00:00:00', ['user_id' => $user->id, 'source' => 'server']);
+        }
+        $this->actingAs(create(Admin::class), 'admin');
+        $range = ['range' => 'custom', 'from' => '2025-12-27', 'to' => '2026-01-05', 'platform' => ['webapp', 'app']];
+        foreach (['weekly', 'monthly', 'yearly'] as $interval) {
+            $response = $this->get(route('admin.analytics.users', $range + compact('interval')))->assertOk()
+                ->assertSee('name="interval" value="'.$interval.'"', false);
+            $trend = $response->viewData('trend');
+            $weekly = $interval === 'weekly';
+            $this->assertSame($weekly
+                ? ['2025-12-27', '2025-12-28 – 2026-01-03', '2026-01-04 – 2026-01-05']
+                : ['2025-12-27 – 2025-12-31', '2026-01-01 – 2026-01-05'], array_column($trend, 'range'));
+            $this->assertSame($weekly ? [1, 1, 1] : [2, 1], array_column($trend, 'total'));
+            $this->assertSame($weekly ? [0, 2, 0] : [1, 1], array_column($trend, 'pieces'));
+            $this->assertSame($weekly ? [0, 2, 1] : [1, 2], array_column($trend, 'media_starts'));
+            $this->assertSame($weekly ? [1, 2, 1] : [2, 2], array_column($trend, 'ios_requests'));
+            foreach ($response->viewData('series') as $key => [$label]) {
+                $this->assertSame($response->viewData('metrics')[$label], array_sum(array_column($trend, $key)));
+            }
+            $response->assertSee($trend[0]['range'].' · Visits: ')->assertSee($trend[1]['range'].'</th>', false);
+            $document = new \DOMDocument; @$document->loadHTML($response->getContent()); $xpath = new \DOMXPath($document);
+            $daily = $xpath->evaluate('string(//nav[@aria-label="Activity interval"]/a[text()="Daily"]/@href)');
+            parse_str(parse_url($daily, PHP_URL_QUERY), $query);
+            $this->assertEquals(['interval' => 'daily'] + $range, $query);
+        }
+    }
+
+    public function test_grouped_history_keeps_empty_months_and_rejects_invalid_intervals()
+    {
+        $this->travelTo(carbon('2024-03-04 12:00:00'));
+        $this->visit(null, '2024-01-31 13:00:00');
+        $this->visit(null, '2024-03-03 11:00:00');
+        $this->actingAs(create(Admin::class), 'admin');
+        $response = $this->get(route('admin.analytics.users', ['range' => 'all', 'interval' => 'monthly', 'audience' => 'anonymous', 'platform' => 'webapp']))
+            ->assertOk()->assertSee('2024-02-01 – 2024-02-29 · Visits: 0')->assertSee('2024-03-01 – 2024-03-04');
+        $this->assertSame([1, 0, 1], array_column($response->viewData('trend'), 'total'));
+        $this->withExceptionHandling();
+        foreach (['hourly', ['weekly']] as $interval) {
+            $this->getJson(route('admin.analytics.users', compact('interval')))->assertStatus(422)->assertJsonValidationErrors('interval');
+        }
+    }
 }

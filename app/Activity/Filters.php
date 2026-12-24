@@ -11,9 +11,11 @@ class Filters
 {
     const PLATFORMS = ['webapp' => 'Web app', 'app' => 'iOS'];
     const DEFAULT_ACTIVITY_RANGE = '10';
+    const INTERVALS = ['daily' => 'day', 'weekly' => 'week', 'monthly' => 'month', 'yearly' => 'year'];
 
     public $start;
     public $end;
+    public $interval = 'daily';
     public $values;
     public $platforms;
     public $defaultRange;
@@ -21,11 +23,18 @@ class Filters
 
     public function __construct(Request $request, $defaultRange = '7')
     {
-        $this->defaultRange = $defaultRange;
         $this->rangeLabels = AdminDateRanges::LABELS;
         if ($defaultRange === self::DEFAULT_ACTIVITY_RANGE) {
+            $input = $request->validate(['interval' => 'nullable|string|in:'.implode(',', array_keys(self::INTERVALS))]);
+            $this->interval = $input['interval'] ?? 'daily';
             $this->rangeLabels = [self::DEFAULT_ACTIVITY_RANGE => 'Last 10 days'] + $this->rangeLabels;
+            if ($this->interval !== 'daily') {
+                $units = self::INTERVALS[$this->interval].'s';
+                $defaultRange = '10_'.$units;
+                $this->rangeLabels = [$defaultRange => 'Last 10 '.$units] + $this->rangeLabels;
+            }
         }
+        $this->defaultRange = $defaultRange;
         $this->values = $request->validate([
             'range' => 'nullable|string|in:'.implode(',', array_merge(array_keys($this->rangeLabels), ['30'])),
             'from' => 'nullable|date_format:Y-m-d', 'to' => 'nullable|date_format:Y-m-d|after_or_equal:from',

@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Carbon\Carbon;
+
 class AdminDateRanges
 {
     const LABELS = [
@@ -17,6 +19,9 @@ class AdminDateRanges
             case 'yesterday': return [$today->copy()->subDay(), $today->copy()->subDay()];
             case '7': return [$today->copy()->subDays(6), $today];
             case '10': return [$today->copy()->subDays(9), $today];
+            case '10_weeks': return [$today->copy()->startOfWeek(Carbon::SUNDAY)->subWeeks(9), $today];
+            case '10_months': return [$today->copy()->startOfMonth()->subMonths(9), $today];
+            case '10_years': return [$today->copy()->startOfYear()->subYears(9), $today];
             case '30': return [$today->copy()->subDays(29), $today];
             case 'this_month': return [$today->copy()->startOfMonth(), $today];
             case 'last_month': return [$today->copy()->startOfMonth()->subMonth(), $today->copy()->startOfMonth()->subDay()];
