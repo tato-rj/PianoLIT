@@ -1,0 +1,44 @@
+id: my_pieces
+status: draft
+backend_status: production_verified
+ios_status: pending_integration
+depends_on: [foundations, piece, favorite_folders]
+objective: Show the complete website library and independent Suggestions on the fourth tab.
+contracts:
+  guide: examples/my-pieces.md
+  openapi: openapi.yaml
+  swift: examples/PianoLITV2Client.swift
+  palette: fixtures/folder-palette.json
+operations:
+  favorites: GET /api/v2/my-pieces
+  suggestions: GET /api/v2/my-pieces/suggestions
+  refresh_folder: GET /api/v2/favorite-folders/{folder}
+  picker: GET /api/v2/favorite-folders?piece_id={piece}
+  create: POST /api/v2/favorite-folders
+  save: PUT /api/v2/favorite-folders/{folder}/pieces/{piece}
+  remove: DELETE /api/v2/favorite-folders/{folder}/pieces/{piece}
+  edit: PATCH /api/v2/favorite-folders/{folder}
+  delete: DELETE /api/v2/favorite-folders/{folder}
+  reorder: PUT /api/v2/favorite-folders/{folder}/order
+  escore: POST /api/v2/favorite-folders/{folder}/escore
+  download: GET the exact signed download_url without a bearer
+  playback: GET /api/v2/pieces/{piece}
+authentication: Existing v2 bearer for API operations. Reject submitted identity. Never send a bearer to resource URLs.
+source_of_truth:
+  records: [favorite_folders, favorites]
+  library: App\Services\WebApp\MyPieces
+  suggestions: User::suggestions with the shared My Pieces draw
+  access: App\Services\WebApp\FavoriteAccess and AccessPolicy
+  colors: App\Support\FolderPalette
+  export: App\Services\WebApp\FolderEscore, EscoreOptions and PDFGenerator
+  summary: DiscoverResponse::piece with account fields
+  playback: Require can_play_audio, full piece audio mode and the selected track URL.
+ordering: Complete name then ID folder list. Saved piece order then membership ID within folders. Preserve suggestion order.
+concurrency:
+  if_match: Quoted folder revision for edit, delete, reorder and export. Refresh on 412 or 428.
+  create: Optional account-scoped UUID key for 24 hours. Explicit color participates in identity.
+  escore: Required account-scoped UUID per render. Signed result and replay last 15 minutes.
+verification:
+  production: Public HTTPS boundaries and authenticated production kernel checked on 2026-12-23 with rolled-back synthetic accounts.
+  local: SQLite, isolated MySQL concurrency, synthetic PDF order, Swift sample compilation and fixture decoding.
+  pending: Staging and native iPhone and iPad acceptance.

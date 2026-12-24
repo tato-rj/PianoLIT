@@ -1,0 +1,10 @@
+{
+  "error": {
+    "code": "folder_conflict",
+    "message": "This folder changed. Reload it before trying again.",
+    "fields": {}
+  },
+  "meta": {
+    "request_id": "1e1fa67f-c735-4da5-99d4-609bf3046735"
+  }
+}

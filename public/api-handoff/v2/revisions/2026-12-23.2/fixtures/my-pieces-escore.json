@@ -1,0 +1,35 @@
+{
+  "data": {
+    "filename": "escore.pdf",
+    "expires_at": "2026-12-23T17:16:01Z",
+    "download_url": "https://pianolit.com/api/v2/folder-escores/0000000000000000000000000000000000000000000000000000000000000000?nonce=00000000000000000000000000000000&expires=1798046161&signature=0000000000000000000000000000000000000000000000000000000000000000",
+    "preview": false,
+    "entries": [
+      {
+        "id": "2",
+        "title": "Study 2 Op.2",
+        "composer": "Clara Schumann",
+        "pages": 1,
+        "start": 4
+      },
+      {
+        "id": "1",
+        "title": "Study 1 Op.1",
+        "composer": "Clara Schumann",
+        "pages": 2,
+        "start": 6
+      }
+    ],
+    "sections": {
+      "cover": 1,
+      "title": 0,
+      "index": 1,
+      "edition": 1,
+      "blank": 1
+    },
+    "pages": 7
+  },
+  "meta": {
+    "request_id": "41e05d4c-d538-437a-9d88-9954ac2ec3de"
+  }
+}

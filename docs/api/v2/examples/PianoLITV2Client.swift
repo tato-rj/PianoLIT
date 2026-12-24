@@ -27,6 +27,7 @@ struct V2Failure: Decodable, Sendable {
     struct Detail: Decodable, Sendable {
         let code: String
         let message: String
+        let fields: [String: [String]]?
     }
     let error: Detail
 }
@@ -43,6 +44,7 @@ struct V2FavoriteFolder: Decodable, Sendable {
     let id: String
     let name: String
     let piece_count: Int
+    let color, revision: String? // included on mutations, omitted by the picker
     let has_piece: Bool? // nil only when creating without a selected piece
 }
 
@@ -111,6 +113,95 @@ struct V2Piece: Decodable, Sendable {
     let media: Media
     let target: V2Target
     // Availability and is_free_pick are display metadata, not playback grants.
+}
+
+// The wire object is flat. Reuse the Discover decoder for its standard fields.
+struct V2LibraryPiece: Decodable, Sendable {
+    let piece: V2Piece
+    let preview_title: String
+    let display_title: String
+    let level_label: String?
+    let level_color: String?
+    let is_favorited: Bool
+    let favorite_folder_ids: [String]
+    let can_play_audio: Bool
+    let can_include_in_escore: Bool
+    let escore_exclusion: String?
+
+    private enum Keys: CodingKey {
+        case preview_title, display_title, level_label, level_color
+        case is_favorited, favorite_folder_ids, can_play_audio, can_include_in_escore, escore_exclusion
+    }
+
+    init(from decoder: Decoder) throws {
+        piece = try V2Piece(from: decoder)
+        let data = try decoder.container(keyedBy: Keys.self)
+        preview_title = try data.decode(String.self, forKey: .preview_title)
+        display_title = try data.decode(String.self, forKey: .display_title)
+        level_label = try data.decodeIfPresent(String.self, forKey: .level_label)
+        level_color = try data.decodeIfPresent(String.self, forKey: .level_color)
+        is_favorited = try data.decode(Bool.self, forKey: .is_favorited)
+        favorite_folder_ids = try data.decode([String].self, forKey: .favorite_folder_ids)
+        can_play_audio = try data.decode(Bool.self, forKey: .can_play_audio)
+        can_include_in_escore = try data.decode(Bool.self, forKey: .can_include_in_escore)
+        escore_exclusion = try data.decodeIfPresent(String.self, forKey: .escore_exclusion)
+    }
+}
+
+struct V2MyPieces: Decodable, Sendable {
+    let folder_count, piece_count: Int
+    let can_create_folder: Bool
+    let default_folder_color: String
+    let folders: [V2MyFolder]
+}
+
+struct V2MyFolder: Decodable, Sendable {
+    let id, name, color, revision: String
+    let updated_at: String?
+    let piece_count: Int
+    let can_edit, can_delete, can_add_piece, can_reorder, can_play_all, can_create_escore: Bool
+    let pieces: [V2LibraryPiece]
+    let escore_defaults: V2EscoreDraft
+}
+
+struct V2FolderResult: Decodable, Sendable {
+    let folder: V2MyFolder
+}
+
+struct V2FolderDeleted: Decodable, Sendable {
+    let deleted_folder_id: String
+    let folder_count, piece_count: Int
+    let can_create_folder: Bool
+}
+
+struct V2MyPiecesSuggestions: Decodable, Sendable {
+    let personalization_enabled: Bool
+    let piece_count: Int
+    let pieces: [V2LibraryPiece]
+}
+
+// Begin with a copy of folder.escore_defaults. Use the confirmed selection order.
+struct V2EscoreDraft: Codable, Sendable {
+    var title, subtitle, comment, bottom_text, color, edition_notes, cover_style, page_size: String
+    var title_page, page_numbers, composer_names, include_edition, blank_pages: Bool
+    var piece_ids: [String]?
+    var preview: Bool?
+}
+
+struct V2FolderEscore: Decodable, Sendable {
+    struct Entry: Decodable, Sendable {
+        let id, title, composer: String
+        let pages, start: Int
+    }
+    struct Sections: Decodable, Sendable {
+        let cover, title, index, edition, blank: Int
+    }
+    let download_url: URL
+    let filename, expires_at: String
+    let preview: Bool
+    let pages: Int
+    let entries: [Entry]
+    let sections: Sections
 }
 
 struct V2Collection: Decodable, Sendable {
@@ -522,6 +613,75 @@ actor PianoLITV2Client {
         _ = try await authenticated("pieces/\(pieceID)/view", method: "POST")
     }
 
+    func myPieces() async throws -> V2MyPieces {
+        let bytes = try await authenticated("my-pieces", method: "GET")
+        return try JSONDecoder().decode(V2Envelope<V2MyPieces>.self, from: bytes).data
+    }
+
+    func myPiecesSuggestions() async throws -> V2MyPiecesSuggestions {
+        let bytes = try await authenticated("my-pieces/suggestions", method: "GET")
+        return try JSONDecoder().decode(V2Envelope<V2MyPiecesSuggestions>.self, from: bytes).data
+    }
+
+    func favoriteFolder(id: String) async throws -> V2MyFolder {
+        try validateDecimalID(id)
+        let bytes = try await authenticated("favorite-folders/\(id)", method: "GET")
+        return try JSONDecoder().decode(V2Envelope<V2FolderResult>.self, from: bytes).data.folder
+    }
+
+    func updateFavoriteFolder(_ folder: V2MyFolder, name: String? = nil, color: String? = nil) async throws -> V2MyFolder {
+        struct Patch: Encodable { let name: String?; let color: String? }
+        try validateDecimalID(folder.id)
+        let body = try JSONEncoder().encode(Patch(name: name, color: color))
+        let bytes = try await authenticated("favorite-folders/\(folder.id)", method: "PATCH",
+            body: body, revision: folder.revision)
+        return try JSONDecoder().decode(V2Envelope<V2FolderResult>.self, from: bytes).data.folder
+    }
+
+    // Ask for confirmation first. Keep the revision the user actually reviewed.
+    func deleteFavoriteFolder(_ folder: V2MyFolder) async throws -> V2FolderDeleted {
+        try validateDecimalID(folder.id)
+        let bytes = try await authenticated("favorite-folders/\(folder.id)", method: "DELETE", revision: folder.revision)
+        return try JSONDecoder().decode(V2Envelope<V2FolderDeleted>.self, from: bytes).data
+    }
+
+    func reorderFavoriteFolder(_ folder: V2MyFolder, pieceIDs: [String]) async throws -> V2MyFolder {
+        try validateDecimalID(folder.id)
+        try pieceIDs.forEach(validateDecimalID)
+        let body = try JSONEncoder().encode(["piece_ids": pieceIDs])
+        let bytes = try await authenticated("favorite-folders/\(folder.id)/order", method: "PUT",
+            body: body, revision: folder.revision)
+        return try JSONDecoder().decode(V2Envelope<V2FolderResult>.self, from: bytes).data.folder
+    }
+
+    func createFolderEscore(_ folder: V2MyFolder, draft: V2EscoreDraft, idempotencyKey: UUID) async throws -> V2FolderEscore {
+        try validateDecimalID(folder.id)
+        try draft.piece_ids?.forEach(validateDecimalID)
+        let bytes = try await authenticated("favorite-folders/\(folder.id)/escore", method: "POST",
+            body: JSONEncoder().encode(draft), idempotencyKey: idempotencyKey, revision: folder.revision)
+        return try JSONDecoder().decode(V2Envelope<V2FolderEscore>.self, from: bytes).data
+    }
+
+    // Use a fresh request without Authorization. Never log or persist the capability URL.
+    func downloadFolderEscore(_ result: V2FolderEscore, accountID: String) async throws -> Data {
+        let current = generation
+        let url = result.download_url
+        guard session?.user.id == accountID, url.scheme == "https", url.host == base.host,
+              url.user == nil, url.password == nil, url.port == nil,
+              url.path.hasPrefix("/api/v2/folder-escores/") else { throw V2ClientError.invalidResponse }
+        let (bytes, response) = try await transport.data(from: url)
+        try Task.checkCancellation()
+        guard current == generation else { throw CancellationError() }
+        guard let http = response as? HTTPURLResponse else { throw V2ClientError.invalidResponse }
+        if http.statusCode == 429 {
+            throw V2ClientError.rateLimited(retryAfter: http.value(forHTTPHeaderField: "Retry-After").flatMap(TimeInterval.init))
+        }
+        guard http.statusCode == 200, http.mimeType == "application/pdf", bytes.starts(with: "%PDF-".utf8) else {
+            throw V2ClientError.http(http.statusCode, try? JSONDecoder().decode(V2Failure.self, from: bytes))
+        }
+        return bytes
+    }
+
     func favoriteFolders(pieceID: String) async throws -> V2FavoriteFolderList {
         try validateDecimalID(pieceID)
         let bytes = try await authenticated("favorite-folders", method: "GET",
@@ -545,10 +705,10 @@ actor PianoLITV2Client {
     }
 
     // Keep the same UUID and payload for all retries of one submission.
-    func createFavoriteFolder(name: String, pieceID: String?, idempotencyKey: UUID) async throws -> V2FavoriteFolderChange {
-        struct Payload: Encodable { let name: String; let piece_id: String? }
+    func createFavoriteFolder(name: String, pieceID: String?, idempotencyKey: UUID, color: String? = nil) async throws -> V2FavoriteFolderChange {
+        struct Payload: Encodable { let name: String; let piece_id, color: String? }
         if let pieceID { try validateDecimalID(pieceID) }
-        let body = try JSONEncoder().encode(Payload(name: name, piece_id: pieceID))
+        let body = try JSONEncoder().encode(Payload(name: name, piece_id: pieceID, color: color))
         let bytes = try await authenticated("favorite-folders", method: "POST", body: body,
             idempotencyKey: idempotencyKey)
         return try JSONDecoder().decode(V2Envelope<V2FavoriteFolderChange>.self, from: bytes).data
@@ -571,12 +731,12 @@ actor PianoLITV2Client {
     }
 
     private func authenticated(_ path: String, method: String, body: Data? = nil,
-                               query: [URLQueryItem] = [], idempotencyKey: UUID? = nil) async throws -> Data {
+                               query: [URLQueryItem] = [], idempotencyKey: UUID? = nil, revision: String? = nil) async throws -> Data {
         guard let credential = session?.access_token else { throw V2ClientError.signInRequired }
         let current = generation
         do {
             let bytes = try await send(path, method: method, body: body, bearer: credential,
-                query: query, idempotencyKey: idempotencyKey)
+                query: query, idempotencyKey: idempotencyKey, revision: revision)
             try Task.checkCancellation()
             guard generation == current else { throw CancellationError() }
             return bytes
@@ -591,7 +751,7 @@ actor PianoLITV2Client {
     }
 
     private func send(_ path: String, method: String, body: Data?, bearer: String?,
-                      query: [URLQueryItem] = [], idempotencyKey: UUID? = nil) async throws -> Data {
+                      query: [URLQueryItem] = [], idempotencyKey: UUID? = nil, revision: String? = nil) async throws -> Data {
         guard var components = URLComponents(url: base.appendingPathComponent(path), resolvingAgainstBaseURL: false) else {
             throw V2ClientError.invalidResponse
         }
@@ -600,7 +760,8 @@ actor PianoLITV2Client {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.httpBody = body
-        request.timeoutInterval = 30
+        request.timeoutInterval = path.hasSuffix("/escore") ? 120 : 30
+        if let revision { request.setValue("\"\(revision)\"", forHTTPHeaderField: "If-Match") }
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         if let bearer { request.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization") }

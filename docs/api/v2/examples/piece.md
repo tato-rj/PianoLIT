@@ -90,8 +90,9 @@ existing per-request random choices; they are not a separate native catalogue.
 `account.is_favorited` is read from the verified account's existing folder-owned
 favorites. In revision 2026-11-09.1, `favorite_writes_supported` is true and
 [the favorite-folder operations](favorite-folders.md) provide authenticated writes
-using these same records; deployment/native acceptance of that addition remains
-pending. When `account.annotations_supported` is true, use the
+using these same records. These routes and the write flag were production
+verified on December 23. See [My Pieces](my-pieces.md) for the complete library.
+When `account.annotations_supported` is true, use the
 [score annotation operations](score-annotations.md) with this piece and the
 PDF identity. Never submit native actions to
 browser session/CSRF routes or treat a submitted legacy user ID as authentication.

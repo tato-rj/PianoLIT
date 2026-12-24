@@ -1,0 +1,39 @@
+id: score_annotations
+title: Score annotations
+status: draft
+backend_status: production_verified
+ios_status: pending_integration
+depends_on: [foundations, piece]
+routes:
+  piece: GET /api/v2/pieces/{piece}
+  load: GET /api/v2/pieces/{piece}/score/annotations
+  save: PUT /api/v2/pieces/{piece}/score/annotations
+authentication: Existing v2 bearer. Ownership comes from the token. Only the API receives this credential.
+source_of_truth:
+  storage: score_annotations
+  service: app/Services/Pieces/ScoreAnnotations.php
+  identity: Verified account, canonical piece ID, media.score.version and the web PDF.js 2.3.200 fingerprint.
+permissions:
+  annotate: Require account.annotations_supported and a full public-domain PDF with version and pdf_url.
+  free_pick: Signed-in Free Pick access includes annotations and full available audio.
+  export: Check media.score.can_download and media.score.can_print independently. Free Pick access alone grants neither.
+  playback: Require media.audio.mode full and a track URL. Set playback rate locally.
+integration:
+  - Load the original PDF without a bearer. Use the Swift helper to derive its fingerprint.
+  - GET with score and fingerprint. Enable editing after a successful load.
+  - Render ordered marks on one-based pages. Coordinates start at top left after crop and rotation. Scale widths and sizes by page width.
+  - PUT score, fingerprint, revision and all marks. Keep IDs on edits, omit erased marks, send an empty array to clear and save local undo or redo results.
+  - Serialize writes. On annotation_conflict stop autosave and reconcile. On score_changed reload the PDF and identity.
+  - Cancel and discard work on account changes. Refresh saved state on reopen. There is no push channel.
+examples:
+  guide: examples/score-annotations.md
+  swift: examples/PianoLITV2Client.swift
+  empty: fixtures/score-annotations-empty.json
+  save: fixtures/score-annotations-save.json
+  saved: fixtures/score-annotations-saved.json
+  full: fixtures/score-annotations-full.json
+  clear: fixtures/score-annotations-clear.json
+  conflict: fixtures/score-annotations-conflict.json
+acceptance:
+  backend: Production verified on 2026-12-23 with temporary synthetic credentials and transaction rollback.
+  native_pending: Verify phone and tablet drawing, page rotation, printing, tempo, offline retry, cross-device conflicts and account switches.

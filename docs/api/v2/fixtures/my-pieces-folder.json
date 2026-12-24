@@ -1,0 +1,142 @@
+{
+  "data": {
+    "folder": {
+      "id": "1",
+      "name": "Winter",
+      "color": "sky",
+      "updated_at": "2026-12-23T17:00:00Z",
+      "revision": "ra3e41f0bd12680b80cc716b1882585b875aa911850e8a301b33ea1eed300bcff",
+      "piece_count": 2,
+      "can_edit": true,
+      "can_delete": true,
+      "can_add_piece": true,
+      "can_reorder": true,
+      "can_play_all": true,
+      "can_create_escore": true,
+      "escore_defaults": {
+        "title": "Winter",
+        "subtitle": "A collection of pieces",
+        "comment": "for piano",
+        "bottom_text": "PianoLIT eScore",
+        "color": "#00a2ff",
+        "edition_notes": "A personal collection of piano pieces, selected from my repertoire.",
+        "cover_style": "modern",
+        "page_size": "letter",
+        "title_page": false,
+        "page_numbers": true,
+        "composer_names": true,
+        "include_edition": true,
+        "blank_pages": false
+      },
+      "pieces": [
+        {
+          "kind": "piece",
+          "id": "2",
+          "title": "Study 2",
+          "featured_title": "Study 2",
+          "subtitle": "C. Schumann",
+          "catalogue": "Op.2",
+          "composer": {
+            "kind": "composer",
+            "id": "1",
+            "name": "Clara Schumann",
+            "short_name": "C. Schumann",
+            "portrait_url": "https://example.org/storage/fixtures/clara.jpg",
+            "biography": "Synthetic biography.",
+            "piece_count": 2,
+            "target": {
+              "kind": "composer_pieces",
+              "id": "1",
+              "query": null,
+              "web_url": "https://example.org/search?search=Clara%20Schumann&model=App%5CComposer"
+            }
+          },
+          "artwork_url": "https://example.org/storage/fixtures/study.jpg",
+          "difficulty": "beginner",
+          "is_new": true,
+          "is_free_pick": false,
+          "duration_seconds": null,
+          "media": {
+            "performance": false,
+            "synthesia": false,
+            "tutorial": false,
+            "audio": false,
+            "score": false
+          },
+          "target": {
+            "kind": "piece",
+            "id": "2",
+            "query": null,
+            "web_url": "https://example.org/pieces/2"
+          },
+          "preview_title": "Study 2 Op.2",
+          "display_title": "Study 2 in C major Op.2",
+          "level_label": "beginner",
+          "level_color": "beginner",
+          "is_favorited": true,
+          "favorite_folder_ids": [
+            "1"
+          ],
+          "can_play_audio": false,
+          "can_include_in_escore": false,
+          "escore_exclusion": "missing_score"
+        },
+        {
+          "kind": "piece",
+          "id": "1",
+          "title": "Study 1",
+          "featured_title": "Study 1",
+          "subtitle": "C. Schumann",
+          "catalogue": "Op.1",
+          "composer": {
+            "kind": "composer",
+            "id": "1",
+            "name": "Clara Schumann",
+            "short_name": "C. Schumann",
+            "portrait_url": "https://example.org/storage/fixtures/clara.jpg",
+            "biography": "Synthetic biography.",
+            "piece_count": 2,
+            "target": {
+              "kind": "composer_pieces",
+              "id": "1",
+              "query": null,
+              "web_url": "https://example.org/search?search=Clara%20Schumann&model=App%5CComposer"
+            }
+          },
+          "artwork_url": "https://example.org/storage/fixtures/study.jpg",
+          "difficulty": "beginner",
+          "is_new": true,
+          "is_free_pick": false,
+          "duration_seconds": 126,
+          "media": {
+            "performance": false,
+            "synthesia": false,
+            "tutorial": false,
+            "audio": true,
+            "score": true
+          },
+          "target": {
+            "kind": "piece",
+            "id": "1",
+            "query": null,
+            "web_url": "https://example.org/pieces/1"
+          },
+          "preview_title": "Study 1 Op.1",
+          "display_title": "Study 1 in C major Op.1",
+          "level_label": "beginner",
+          "level_color": "beginner",
+          "is_favorited": true,
+          "favorite_folder_ids": [
+            "1"
+          ],
+          "can_play_audio": true,
+          "can_include_in_escore": true,
+          "escore_exclusion": null
+        }
+      ]
+    }
+  },
+  "meta": {
+    "request_id": "e49f5457-0d43-4140-b4bb-2993f8789291"
+  }
+}

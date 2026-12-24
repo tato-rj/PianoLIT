@@ -1,0 +1,21 @@
+{
+  "data": {
+    "piece_id": "1",
+    "is_favorited": true,
+    "favorite_folder_ids": [
+      "1"
+    ],
+    "folder": {
+      "id": "1",
+      "name": "Recital",
+      "color": "aqua",
+      "revision": "r2c82d599404d787ec9232279f9e1d72652607fc193e97bbca555001bf42d80d2",
+      "piece_count": 1,
+      "has_piece": true
+    },
+    "can_create_folder": true
+  },
+  "meta": {
+    "request_id": "c81e7832-4ec5-47f7-8216-ff0a211f6591"
+  }
+}

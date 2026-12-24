@@ -1,5 +1,5 @@
 schema_version: 1
-revision: 2026-12-23.1
+revision: 2026-12-23.2
 updated_on: '2026-12-23'
 title: PianoLIT iOS v2 handoff
 status: draft
@@ -17,18 +17,18 @@ runtime:
     errors and side-effect-free reads. Synthetic account/token SQL writes were rolled
     back. Find my match remains disabled and unverified pending its separate deployment/media
     activation; expanded composer-pool acceptance is unchanged. No staging URL or
-    native-device acceptance is verified. Favorite folders were implemented and verified
-    locally on 2026-11-09, including concurrent writes on a disposable MySQL 8.4.2
-    instance. Their production receipt migration/deployment and native acceptance
-    remain pending. The earlier piece-detail production verification
-    does not cover its new favorite_writes_supported flag. Collections was production
+    native-device acceptance is verified. My Pieces, Suggestions, favorite folders,
+    the favorite-write flag and protected folder eScores were production verified
+    on 2026-12-23. The November 9 receipt migration was already installed. Public
+    HTTPS authentication checks and synthetic production application tests passed.
+    All synthetic SQL changes were rolled back. Collections was production
     verified on 2026-11-11: HTTPS bearer boundary, shared catalog and featured identity,
     ordered featured detail, regular membership locks, native piece navigation, and
     no history or analytics writes. Synthetic account and token rows were rolled back.
     Revision 2026-11-11.2 was also production verified for book order, cover assets,
     availability, weekly suggestion order, catalog access and ordered category
-    assignments. The new piece duration field is implemented locally. Production
-    deployment and duration backfill are pending. Explore feed and filtered results were
+    assignments. The November 14 duration migration was installed and all 755
+    recording durations were populated at verification. Explore feed and filtered results were
     production verified on 2026-11-17, including the legacy route, bearer errors, tag
     matches, highlights ordering and Harmony access through piece detail. Native
     acceptance remains pending. Score annotation reads and writes plus piece
@@ -48,6 +48,9 @@ entrypoints:
   piece_examples: examples/piece.md
   favorite_folders: screens/favorite-folders.yaml
   favorite_examples: examples/favorite-folders.md
+  my_pieces: screens/my-pieces.yaml
+  my_pieces_examples: examples/my-pieces.md
+  folder_palette: fixtures/folder-palette.json
   collections: screens/collections.yaml
   collections_examples: examples/collections.md
   explore: screens/explore.yaml
@@ -77,6 +80,20 @@ files:
 - path: examples/favorite-folders.md
 - path: fixtures/favorite-folders-flow.json
 - path: fixtures/favorite-folders-errors.json
+- path: screens/my-pieces.yaml
+- path: examples/my-pieces.md
+- path: fixtures/folder-palette.json
+- path: fixtures/my-pieces-conflict.json
+- path: fixtures/my-pieces-created.json
+- path: fixtures/my-pieces-deleted.json
+- path: fixtures/my-pieces-empty.json
+- path: fixtures/my-pieces-escore.json
+- path: fixtures/my-pieces-folder.json
+- path: fixtures/my-pieces-invalid.json
+- path: fixtures/my-pieces-limited.json
+- path: fixtures/my-pieces-suggestions-empty.json
+- path: fixtures/my-pieces-suggestions.json
+- path: fixtures/my-pieces.json
 - path: screens/collections.yaml
 - path: examples/collections.md
 - path: fixtures/collections-catalog.json
@@ -127,11 +144,15 @@ features:
 - id: favorite_folders
   document: screens/favorite-folders.yaml
   status: draft
-  backend_status: implemented_locally
+  backend_status: production_verified
   ios_status: pending_integration
-  depends_on:
-  - foundations
-  - piece
+  depends_on: [foundations, piece]
+- id: my_pieces
+  document: screens/my-pieces.yaml
+  status: draft
+  backend_status: production_verified
+  ios_status: pending_integration
+  depends_on: [foundations, piece, favorite_folders]
 - id: collections
   document: screens/collections.yaml
   status: draft
@@ -179,9 +200,9 @@ consumer_rules:
 - Find my match endpoints in this revision are implemented locally, not production
   verified. Preserve the completed native steps 1–4 and replace their data/calculations
   only; connect mood and the native piece target after deployment verification.
-- Favorite-folder operations and the enabled piece-detail favorite-write flag are
-  implemented locally in this revision. Deploy the receipt migration/code and verify
-  HTTPS before native integration against production; see examples/favorite-folders.md.
+- Load the entire library from GET /my-pieces and load GET /my-pieces/suggestions
+  independently. Keep the piece-specific heart picker. See examples/my-pieces.md
+  for folder changes, If-Match, playback, palette values and protected eScores.
 - For the Collections tab use the dedicated catalog and detail endpoints with the
   same v2 bearer. See examples/collections.md for the membership lock, piece
   navigation and removed Follow a path flow.
@@ -191,6 +212,12 @@ consumer_rules:
   Keep the account, piece, score version, fingerprint and revision together.
   Follow examples/score-annotations.md for conflicts and export permissions.
 changelog:
+- revision: 2026-12-23.2
+  changes:
+  - Added complete account libraries, website Suggestions, folder detail, colors, edits, deletion and saved ordering.
+  - Added revision preconditions and retryable eScore generation with short-lived signed PDF access.
+  - Added the My Pieces Swift adapter, OpenAPI 1.9.0, website palette and 11 synthetic response fixtures.
+  - Verified production routes, favorite writes, receipts and recording duration coverage. Staging and device checks remain pending.
 - revision: 2026-12-23.1
   changes:
   - Shared score annotations and optimistic revisions across the web editor and native v2 bearer session.

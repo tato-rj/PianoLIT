@@ -1,0 +1,12 @@
+{
+  "data": {
+    "folder_count": 0,
+    "piece_count": 0,
+    "can_create_folder": true,
+    "default_folder_color": "butter",
+    "folders": []
+  },
+  "meta": {
+    "request_id": "f8edf09f-9a19-4107-986f-40c85f131691"
+  }
+}

@@ -1,10 +1,9 @@
 # Favorite folders on the native Piece screen
 
-Revision **2026-11-09.1** implements these operations locally. SQLite regressions
-and disposable MySQL 8.4.2 concurrency checks pass. Production deployment and
-native iPhone/iPad acceptance remain pending. Keep
-existing legacy calls and website behavior intact. This guide does not mark the
-new routes as live.
+Revision **2026-12-23.2** confirms production support for the existing heart
+picker, creation and membership routes. The full library and folder changes
+are documented in [My Pieces](my-pieces.md). Keep the same v2 session.
+Native iPhone and iPad acceptance remains pending.
 
 Send the existing v2 `Authorization: Bearer <access_token>` and
 `Accept: application/json`. Send `Content-Type: application/json` for JSON bodies.
@@ -59,7 +58,7 @@ After either PUT or DELETE, use the returned state:
     "piece_id": "1032",
     "is_favorited": true,
     "favorite_folder_ids": ["12"],
-    "folder": {"id": "12", "name": "Pieces to learn", "piece_count": 8, "has_piece": true},
+    "folder": {"id": "12", "name": "Pieces to learn", "color": "aqua", "revision": "r7", "piece_count": 8, "has_piece": true},
     "can_create_folder": true
   },
   "meta": {"request_id": "00000000-0000-4000-8000-000000000002"}
@@ -75,11 +74,13 @@ Accept: application/json
 Content-Type: application/json
 Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000
 
-{"name":"Pieces to learn","piece_id":"1032"}
+{"name":"Pieces to learn","color":"aqua","piece_id":"1032"}
 ```
 
 `name` is a string, trimmed, 3–36 characters, unique within the account using the
-database's existing name comparison. `piece_id` may be omitted; when present it
+database's existing name comparison. Optional `color` must be a
+[folder palette key](../fixtures/folder-palette.json). Omit it to use the shared
+website default. `piece_id` may be omitted; when present it
 must be a decimal string referencing an existing piece. Explicit null, numeric
 JSON IDs and additional properties are invalid. Folder creation, optional saving,
 web color preservation and the retry receipt commit together or all roll back.
@@ -97,11 +98,12 @@ UUID from its caller; do not generate a new key inside each retry.
 - Keys are scoped to the authenticated account across tokens and devices and
   normalized to lowercase. Receipts remain active for **24 hours from the first
   successful creation**, without extending on retries.
-- Identity is the trimmed name plus optional piece ID; JSON property order and
+- Identity includes trimmed name, optional piece ID and any explicit color.
+  Omitting color preserves older receipt hashes. JSON property order and
   surrounding name whitespace do not change it. Reusing an active key with a
   different valid payload returns 409 `idempotency_conflict`, without writes.
 - An identical retry returns **201**, the original folder identity and its
-  **current** authoritative piece state and name. `meta.request_id` is new. It
+  **current** piece state, name, color and revision. `meta.request_id` is new. It
   bypasses new-add quota checks and name uniqueness, since no addition occurs.
   It never restores a later removed membership or reverts a web rename.
 - Ownership is checked again on replay. A deleted/non-owned folder or missing
@@ -172,14 +174,12 @@ the website or another session; there is no push synchronization contract.
 
 Use `favoriteFolders(pieceID:)`, `saveFavorite(folderID:pieceID:)`,
 `removeFavorite(folderID:pieceID:)` and
-`createFavoriteFolder(name:pieceID:idempotencyKey:)` from the Swift example. Use
+`createFavoriteFolder(name:pieceID:idempotencyKey:color:)` from the Swift example. Use
 `V2ClientError.rateLimited(retryAfter:)` to delay a retry; retain the same creation
 key. The sample is an adapter, not a native screen implementation.
 
-Deploy `2026_11_09_120000_create_api_v2_favorite_folder_receipts.php` **before**
-matching code/routes, then publish the committed handoff bundle through the normal
-Git deployment. No new secret, environment flag, billing change or provider call
-is required. Do not enable Match tours as part of this release.
+The production receipt migration and enabled favorite-write flag were verified
+on December 23. See the [verification record](my-pieces.md#verification-on-december-23-2026).
 
 `ApiV2FavoriteFoldersTest` exercises idempotent saves/removals, one/all folders,
 empty accounts/folders, quotas and blocked policies, atomic rollback, strict
@@ -193,6 +193,5 @@ Six concurrent browser/v2 additions into a four-piece folder admitted exactly on
 addition under the five-piece cap and kept contiguous ordering. The temporary
 server was stopped; the normal database was untouched.
 
-Before promotion, verify the new routes over HTTPS, then record native commit/build
-and iPhone/iPad picker, heart/animation, offline/lost-response, account-switch and
-quota/error acceptance. Local checks do not establish production/native acceptance.
+Record the native commit, build and iPhone/iPad checks for the picker, hearts,
+offline retries, account switching and quota handling before native acceptance.

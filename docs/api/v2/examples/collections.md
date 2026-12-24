@@ -100,13 +100,9 @@ let durationLabel = piece.duration_seconds.map {
 
 A value of `274` displays as `4:34`.
 
-For deployment, install `ffprobe` on the application host and make it available
-to PHP. Within the release window, deploy the model with the hidden storage
-field and run `2026_11_14_220000_add_audio_duration_to_pieces.php`. After the
-migration, run `php artisan pieces:backfill-audio-durations` on the host with the
-public recording files. The command skips measured recordings and reports the
-piece IDs it could not measure. Run it again after restoring any missing or
-unreadable recordings. New full audio uploads are measured when saved.
+The November 14 duration migration was present on the production host and all
+755 existing recordings had durations on December 23. New full audio uploads
+are measured when saved. The field remains nullable for unavailable recordings.
 
 ## Access and navigation
 

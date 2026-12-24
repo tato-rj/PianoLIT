@@ -1,0 +1,511 @@
+{
+  "data": {
+    "piece_count": 10,
+    "pieces": [
+      {
+        "kind": "piece",
+        "id": "17",
+        "title": "Study 17",
+        "featured_title": "Study 17",
+        "subtitle": "C. Schumann",
+        "catalogue": "Op.17",
+        "composer": {
+          "kind": "composer",
+          "id": "1",
+          "name": "Clara Schumann",
+          "short_name": "C. Schumann",
+          "portrait_url": "https://example.org/storage/fixtures/clara.jpg",
+          "biography": "Synthetic biography.",
+          "piece_count": 17,
+          "target": {
+            "kind": "composer_pieces",
+            "id": "1",
+            "query": null,
+            "web_url": "https://example.org/search?search=Clara%20Schumann&model=App%5CComposer"
+          }
+        },
+        "artwork_url": "https://example.org/storage/fixtures/study.jpg",
+        "difficulty": "beginner",
+        "is_new": true,
+        "is_free_pick": false,
+        "duration_seconds": 126,
+        "media": {
+          "performance": false,
+          "synthesia": false,
+          "tutorial": false,
+          "audio": true,
+          "score": true
+        },
+        "target": {
+          "kind": "piece",
+          "id": "17",
+          "query": null,
+          "web_url": "https://example.org/pieces/17"
+        },
+        "preview_title": "Study 17 Op.17",
+        "display_title": "Study 17 in C major Op.17",
+        "level_label": "beginner",
+        "level_color": "beginner",
+        "is_favorited": false,
+        "favorite_folder_ids": [],
+        "can_play_audio": false,
+        "can_include_in_escore": false,
+        "escore_exclusion": "export_blocked"
+      },
+      {
+        "kind": "piece",
+        "id": "13",
+        "title": "Study 13",
+        "featured_title": "Study 13",
+        "subtitle": "C. Schumann",
+        "catalogue": "Op.13",
+        "composer": {
+          "kind": "composer",
+          "id": "1",
+          "name": "Clara Schumann",
+          "short_name": "C. Schumann",
+          "portrait_url": "https://example.org/storage/fixtures/clara.jpg",
+          "biography": "Synthetic biography.",
+          "piece_count": 17,
+          "target": {
+            "kind": "composer_pieces",
+            "id": "1",
+            "query": null,
+            "web_url": "https://example.org/search?search=Clara%20Schumann&model=App%5CComposer"
+          }
+        },
+        "artwork_url": "https://example.org/storage/fixtures/study.jpg",
+        "difficulty": "beginner",
+        "is_new": true,
+        "is_free_pick": false,
+        "duration_seconds": 126,
+        "media": {
+          "performance": false,
+          "synthesia": false,
+          "tutorial": false,
+          "audio": true,
+          "score": true
+        },
+        "target": {
+          "kind": "piece",
+          "id": "13",
+          "query": null,
+          "web_url": "https://example.org/pieces/13"
+        },
+        "preview_title": "Study 13 Op.13",
+        "display_title": "Study 13 in C major Op.13",
+        "level_label": "beginner",
+        "level_color": "beginner",
+        "is_favorited": false,
+        "favorite_folder_ids": [],
+        "can_play_audio": false,
+        "can_include_in_escore": false,
+        "escore_exclusion": "export_blocked"
+      },
+      {
+        "kind": "piece",
+        "id": "8",
+        "title": "Study 8",
+        "featured_title": "Study 8",
+        "subtitle": "C. Schumann",
+        "catalogue": "Op.8",
+        "composer": {
+          "kind": "composer",
+          "id": "1",
+          "name": "Clara Schumann",
+          "short_name": "C. Schumann",
+          "portrait_url": "https://example.org/storage/fixtures/clara.jpg",
+          "biography": "Synthetic biography.",
+          "piece_count": 17,
+          "target": {
+            "kind": "composer_pieces",
+            "id": "1",
+            "query": null,
+            "web_url": "https://example.org/search?search=Clara%20Schumann&model=App%5CComposer"
+          }
+        },
+        "artwork_url": "https://example.org/storage/fixtures/study.jpg",
+        "difficulty": "beginner",
+        "is_new": true,
+        "is_free_pick": false,
+        "duration_seconds": 126,
+        "media": {
+          "performance": false,
+          "synthesia": false,
+          "tutorial": false,
+          "audio": true,
+          "score": true
+        },
+        "target": {
+          "kind": "piece",
+          "id": "8",
+          "query": null,
+          "web_url": "https://example.org/pieces/8"
+        },
+        "preview_title": "Study 8 Op.8",
+        "display_title": "Study 8 in C major Op.8",
+        "level_label": "beginner",
+        "level_color": "beginner",
+        "is_favorited": false,
+        "favorite_folder_ids": [],
+        "can_play_audio": false,
+        "can_include_in_escore": false,
+        "escore_exclusion": "export_blocked"
+      },
+      {
+        "kind": "piece",
+        "id": "14",
+        "title": "Study 14",
+        "featured_title": "Study 14",
+        "subtitle": "C. Schumann",
+        "catalogue": "Op.14",
+        "composer": {
+          "kind": "composer",
+          "id": "1",
+          "name": "Clara Schumann",
+          "short_name": "C. Schumann",
+          "portrait_url": "https://example.org/storage/fixtures/clara.jpg",
+          "biography": "Synthetic biography.",
+          "piece_count": 17,
+          "target": {
+            "kind": "composer_pieces",
+            "id": "1",
+            "query": null,
+            "web_url": "https://example.org/search?search=Clara%20Schumann&model=App%5CComposer"
+          }
+        },
+        "artwork_url": "https://example.org/storage/fixtures/study.jpg",
+        "difficulty": "beginner",
+        "is_new": true,
+        "is_free_pick": false,
+        "duration_seconds": 126,
+        "media": {
+          "performance": false,
+          "synthesia": false,
+          "tutorial": false,
+          "audio": true,
+          "score": true
+        },
+        "target": {
+          "kind": "piece",
+          "id": "14",
+          "query": null,
+          "web_url": "https://example.org/pieces/14"
+        },
+        "preview_title": "Study 14 Op.14",
+        "display_title": "Study 14 in C major Op.14",
+        "level_label": "beginner",
+        "level_color": "beginner",
+        "is_favorited": false,
+        "favorite_folder_ids": [],
+        "can_play_audio": false,
+        "can_include_in_escore": false,
+        "escore_exclusion": "export_blocked"
+      },
+      {
+        "kind": "piece",
+        "id": "7",
+        "title": "Study 7",
+        "featured_title": "Study 7",
+        "subtitle": "C. Schumann",
+        "catalogue": "Op.7",
+        "composer": {
+          "kind": "composer",
+          "id": "1",
+          "name": "Clara Schumann",
+          "short_name": "C. Schumann",
+          "portrait_url": "https://example.org/storage/fixtures/clara.jpg",
+          "biography": "Synthetic biography.",
+          "piece_count": 17,
+          "target": {
+            "kind": "composer_pieces",
+            "id": "1",
+            "query": null,
+            "web_url": "https://example.org/search?search=Clara%20Schumann&model=App%5CComposer"
+          }
+        },
+        "artwork_url": "https://example.org/storage/fixtures/study.jpg",
+        "difficulty": "beginner",
+        "is_new": true,
+        "is_free_pick": false,
+        "duration_seconds": 126,
+        "media": {
+          "performance": false,
+          "synthesia": false,
+          "tutorial": false,
+          "audio": true,
+          "score": true
+        },
+        "target": {
+          "kind": "piece",
+          "id": "7",
+          "query": null,
+          "web_url": "https://example.org/pieces/7"
+        },
+        "preview_title": "Study 7 Op.7",
+        "display_title": "Study 7 in C major Op.7",
+        "level_label": "beginner",
+        "level_color": "beginner",
+        "is_favorited": false,
+        "favorite_folder_ids": [],
+        "can_play_audio": false,
+        "can_include_in_escore": false,
+        "escore_exclusion": "export_blocked"
+      },
+      {
+        "kind": "piece",
+        "id": "11",
+        "title": "Study 11",
+        "featured_title": "Study 11",
+        "subtitle": "C. Schumann",
+        "catalogue": "Op.11",
+        "composer": {
+          "kind": "composer",
+          "id": "1",
+          "name": "Clara Schumann",
+          "short_name": "C. Schumann",
+          "portrait_url": "https://example.org/storage/fixtures/clara.jpg",
+          "biography": "Synthetic biography.",
+          "piece_count": 17,
+          "target": {
+            "kind": "composer_pieces",
+            "id": "1",
+            "query": null,
+            "web_url": "https://example.org/search?search=Clara%20Schumann&model=App%5CComposer"
+          }
+        },
+        "artwork_url": "https://example.org/storage/fixtures/study.jpg",
+        "difficulty": "beginner",
+        "is_new": true,
+        "is_free_pick": false,
+        "duration_seconds": 126,
+        "media": {
+          "performance": false,
+          "synthesia": false,
+          "tutorial": false,
+          "audio": true,
+          "score": true
+        },
+        "target": {
+          "kind": "piece",
+          "id": "11",
+          "query": null,
+          "web_url": "https://example.org/pieces/11"
+        },
+        "preview_title": "Study 11 Op.11",
+        "display_title": "Study 11 in C major Op.11",
+        "level_label": "beginner",
+        "level_color": "beginner",
+        "is_favorited": false,
+        "favorite_folder_ids": [],
+        "can_play_audio": false,
+        "can_include_in_escore": false,
+        "escore_exclusion": "export_blocked"
+      },
+      {
+        "kind": "piece",
+        "id": "16",
+        "title": "Study 16",
+        "featured_title": "Study 16",
+        "subtitle": "C. Schumann",
+        "catalogue": "Op.16",
+        "composer": {
+          "kind": "composer",
+          "id": "1",
+          "name": "Clara Schumann",
+          "short_name": "C. Schumann",
+          "portrait_url": "https://example.org/storage/fixtures/clara.jpg",
+          "biography": "Synthetic biography.",
+          "piece_count": 17,
+          "target": {
+            "kind": "composer_pieces",
+            "id": "1",
+            "query": null,
+            "web_url": "https://example.org/search?search=Clara%20Schumann&model=App%5CComposer"
+          }
+        },
+        "artwork_url": "https://example.org/storage/fixtures/study.jpg",
+        "difficulty": "beginner",
+        "is_new": true,
+        "is_free_pick": false,
+        "duration_seconds": 126,
+        "media": {
+          "performance": false,
+          "synthesia": false,
+          "tutorial": false,
+          "audio": true,
+          "score": true
+        },
+        "target": {
+          "kind": "piece",
+          "id": "16",
+          "query": null,
+          "web_url": "https://example.org/pieces/16"
+        },
+        "preview_title": "Study 16 Op.16",
+        "display_title": "Study 16 in C major Op.16",
+        "level_label": "beginner",
+        "level_color": "beginner",
+        "is_favorited": false,
+        "favorite_folder_ids": [],
+        "can_play_audio": false,
+        "can_include_in_escore": false,
+        "escore_exclusion": "export_blocked"
+      },
+      {
+        "kind": "piece",
+        "id": "5",
+        "title": "Study 5",
+        "featured_title": "Study 5",
+        "subtitle": "C. Schumann",
+        "catalogue": "Op.5",
+        "composer": {
+          "kind": "composer",
+          "id": "1",
+          "name": "Clara Schumann",
+          "short_name": "C. Schumann",
+          "portrait_url": "https://example.org/storage/fixtures/clara.jpg",
+          "biography": "Synthetic biography.",
+          "piece_count": 17,
+          "target": {
+            "kind": "composer_pieces",
+            "id": "1",
+            "query": null,
+            "web_url": "https://example.org/search?search=Clara%20Schumann&model=App%5CComposer"
+          }
+        },
+        "artwork_url": "https://example.org/storage/fixtures/study.jpg",
+        "difficulty": "beginner",
+        "is_new": true,
+        "is_free_pick": false,
+        "duration_seconds": 126,
+        "media": {
+          "performance": false,
+          "synthesia": false,
+          "tutorial": false,
+          "audio": true,
+          "score": true
+        },
+        "target": {
+          "kind": "piece",
+          "id": "5",
+          "query": null,
+          "web_url": "https://example.org/pieces/5"
+        },
+        "preview_title": "Study 5 Op.5",
+        "display_title": "Study 5 in C major Op.5",
+        "level_label": "beginner",
+        "level_color": "beginner",
+        "is_favorited": false,
+        "favorite_folder_ids": [],
+        "can_play_audio": false,
+        "can_include_in_escore": false,
+        "escore_exclusion": "export_blocked"
+      },
+      {
+        "kind": "piece",
+        "id": "10",
+        "title": "Study 10",
+        "featured_title": "Study 10",
+        "subtitle": "C. Schumann",
+        "catalogue": "Op.10",
+        "composer": {
+          "kind": "composer",
+          "id": "1",
+          "name": "Clara Schumann",
+          "short_name": "C. Schumann",
+          "portrait_url": "https://example.org/storage/fixtures/clara.jpg",
+          "biography": "Synthetic biography.",
+          "piece_count": 17,
+          "target": {
+            "kind": "composer_pieces",
+            "id": "1",
+            "query": null,
+            "web_url": "https://example.org/search?search=Clara%20Schumann&model=App%5CComposer"
+          }
+        },
+        "artwork_url": "https://example.org/storage/fixtures/study.jpg",
+        "difficulty": "beginner",
+        "is_new": true,
+        "is_free_pick": false,
+        "duration_seconds": 126,
+        "media": {
+          "performance": false,
+          "synthesia": false,
+          "tutorial": false,
+          "audio": true,
+          "score": true
+        },
+        "target": {
+          "kind": "piece",
+          "id": "10",
+          "query": null,
+          "web_url": "https://example.org/pieces/10"
+        },
+        "preview_title": "Study 10 Op.10",
+        "display_title": "Study 10 in C major Op.10",
+        "level_label": "beginner",
+        "level_color": "beginner",
+        "is_favorited": false,
+        "favorite_folder_ids": [],
+        "can_play_audio": false,
+        "can_include_in_escore": false,
+        "escore_exclusion": "export_blocked"
+      },
+      {
+        "kind": "piece",
+        "id": "9",
+        "title": "Study 9",
+        "featured_title": "Study 9",
+        "subtitle": "C. Schumann",
+        "catalogue": "Op.9",
+        "composer": {
+          "kind": "composer",
+          "id": "1",
+          "name": "Clara Schumann",
+          "short_name": "C. Schumann",
+          "portrait_url": "https://example.org/storage/fixtures/clara.jpg",
+          "biography": "Synthetic biography.",
+          "piece_count": 17,
+          "target": {
+            "kind": "composer_pieces",
+            "id": "1",
+            "query": null,
+            "web_url": "https://example.org/search?search=Clara%20Schumann&model=App%5CComposer"
+          }
+        },
+        "artwork_url": "https://example.org/storage/fixtures/study.jpg",
+        "difficulty": "beginner",
+        "is_new": true,
+        "is_free_pick": false,
+        "duration_seconds": 126,
+        "media": {
+          "performance": false,
+          "synthesia": false,
+          "tutorial": false,
+          "audio": true,
+          "score": true
+        },
+        "target": {
+          "kind": "piece",
+          "id": "9",
+          "query": null,
+          "web_url": "https://example.org/pieces/9"
+        },
+        "preview_title": "Study 9 Op.9",
+        "display_title": "Study 9 in C major Op.9",
+        "level_label": "beginner",
+        "level_color": "beginner",
+        "is_favorited": false,
+        "favorite_folder_ids": [],
+        "can_play_audio": false,
+        "can_include_in_escore": false,
+        "escore_exclusion": "export_blocked"
+      }
+    ],
+    "personalization_enabled": true
+  },
+  "meta": {
+    "request_id": "3cb650b4-4894-425a-ab5b-86e423251c5e"
+  }
+}

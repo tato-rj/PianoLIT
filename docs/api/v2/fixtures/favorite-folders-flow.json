@@ -41,7 +41,9 @@
             "id": "12",
             "name": "Pieces to learn",
             "piece_count": 0,
-            "has_piece": null
+            "has_piece": null,
+            "color": "sky",
+            "revision": "r1111111111111111111111111111111111111111111111111111111111111111"
           },
           "can_create_folder": true
         },
@@ -95,7 +97,9 @@
             "id": "12",
             "name": "Pieces to learn",
             "piece_count": 1,
-            "has_piece": true
+            "has_piece": true,
+            "color": "sky",
+            "revision": "r2222222222222222222222222222222222222222222222222222222222222222"
           },
           "can_create_folder": true
         },
@@ -122,7 +126,9 @@
             "id": "12",
             "name": "Pieces to learn",
             "piece_count": 1,
-            "has_piece": true
+            "has_piece": true,
+            "color": "sky",
+            "revision": "r2222222222222222222222222222222222222222222222222222222222222222"
           },
           "can_create_folder": true
         },
@@ -157,7 +163,9 @@
             "id": "13",
             "name": "Reading",
             "piece_count": 1,
-            "has_piece": true
+            "has_piece": true,
+            "color": "aqua",
+            "revision": "r3333333333333333333333333333333333333333333333333333333333333333"
           },
           "can_create_folder": true
         },
@@ -220,7 +228,9 @@
             "id": "12",
             "name": "Pieces to learn",
             "piece_count": 0,
-            "has_piece": false
+            "has_piece": false,
+            "color": "sky",
+            "revision": "r4444444444444444444444444444444444444444444444444444444444444444"
           },
           "can_create_folder": true
         },
@@ -245,7 +255,9 @@
             "id": "13",
             "name": "Reading",
             "piece_count": 0,
-            "has_piece": false
+            "has_piece": false,
+            "color": "aqua",
+            "revision": "r5555555555555555555555555555555555555555555555555555555555555555"
           },
           "can_create_folder": true
         },
@@ -270,7 +282,9 @@
             "id": "13",
             "name": "Reading",
             "piece_count": 0,
-            "has_piece": false
+            "has_piece": false,
+            "color": "aqua",
+            "revision": "r5555555555555555555555555555555555555555555555555555555555555555"
           },
           "can_create_folder": true
         },
@@ -302,7 +316,9 @@
             "id": "13",
             "name": "Reading",
             "piece_count": 0,
-            "has_piece": false
+            "has_piece": false,
+            "color": "aqua",
+            "revision": "r5555555555555555555555555555555555555555555555555555555555555555"
           },
           "can_create_folder": true
         },

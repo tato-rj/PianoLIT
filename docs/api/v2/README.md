@@ -1,5 +1,13 @@
 # PianoLIT iOS v2 connection
 
+Revision **2026-12-23.2** adds [My Pieces](examples/my-pieces.md). Load the
+full account library with `GET /my-pieces` and load the website’s Suggestions
+with `GET /my-pieces/suggestions`. The production API includes folder colors,
+detail, edits, deletion, ordering, playback permissions and protected eScore
+exports. Keep the current bearer and [heart picker](examples/favorite-folders.md).
+See the [folder palette](fixtures/folder-palette.json) and [Swift example](examples/PianoLITV2Client.swift).
+Staging and iPhone/iPad acceptance remain pending.
+
 Revision **2026-12-23.1** adds live GET and PUT operations at
 `/api/v2/pieces/{piece}/score/annotations`. See
 [score annotations and playback](examples/score-annotations.md) for the Swift
@@ -14,7 +22,7 @@ access, Swift methods and JSON samples.
 
 Revision **2026-11-14.1** adds `duration_seconds` to v2 piece summaries. It
 gives Collections rows the duration of the full recording in whole seconds.
-Production deployment and catalogue backfill are pending.
+The production duration migration and backfill were verified on December 23.
 See [Collections integration](examples/collections.md#piece-duration).
 
 Revision **2026-11-11.2** adds book series, weekly suggestion IDs and category
@@ -25,14 +33,12 @@ See [Collections integration](examples/collections.md) for the response fields,
 ordering, featured access, membership locks and synthetic JSON responses.
 
 Revision **2026-11-09.1** adds favorite-folder list/save/remove/create operations
-and enables the piece-detail favorite-write flag. These changes are implemented
-and verified locally, including disposable MySQL concurrency checks. Their
-production migration/deployment and native acceptance remain pending. See [favorite-folder integration](examples/favorite-folders.md).
+and enables the piece-detail favorite-write flag. The receipt migration, picker and enabled
+write flag were verified in production on December 23. See [favorite-folder integration](examples/favorite-folders.md).
 
 The existing native piece page at `GET /api/v2/pieces/{id}` was production
 verified on November 4. See [piece integration](examples/piece.md), the full/blocked
-synthetic fixtures and `piece(id:)` / `V2PieceDetail` in the Swift example. That
-earlier verification does not establish live favorite-write support.
+synthetic fixtures and `piece(id:)` / `V2PieceDetail` in the Swift example.
 
 Login, Discover and confirmed-open history remain available. Find my match from
 2026-11-03 is still disabled by default and awaits its separate media preparation,
@@ -131,7 +137,7 @@ legacy `card.source` or arbitrary response-supplied origins.
 
 A card is **not** the full legacy PieceVC model. Load `GET /api/v2/pieces/{id}` for the new native detail model and explicit
 media modes described in [the piece guide](examples/piece.md). Favorite writes
-use [the new folder operations](examples/favorite-folders.md) after their deployment.
+use [the new folder operations](examples/favorite-folders.md).
 Search and membership mutations remain separate migrations. Existing native
 screens may retain explicitly identified legacy calls until their v2 replacement
 is verified; do not call them authenticated v2 or derive full access from a row
@@ -187,7 +193,7 @@ The Swift developer can fetch hash-verified files with:
 ```sh
 python scripts/api-handoff.py fetch \
   --url https://pianolit.com/api-handoff/v2/manifest.yaml \
-  --revision 2026-12-23.1 --output /path/to/ios-repository/BackendHandoff
+  --revision 2026-12-23.2 --output /path/to/ios-repository/BackendHandoff
 ```
 
 This fetch copies documentation/examples, not an installed network connection.

@@ -1,0 +1,14 @@
+{
+  "error": {
+    "code": "invalid_request",
+    "message": "Please check the highlighted fields.",
+    "fields": {
+      "piece_ids": [
+        "Include each piece in this folder exactly once."
+      ]
+    }
+  },
+  "meta": {
+    "request_id": "00000000-0000-4000-8000-000000000012"
+  }
+}

@@ -1,5 +1,5 @@
 schema_version: 1
-revision: 2026-12-23.1
+revision: 2026-12-23.2
 updated_on: '2026-12-23'
 title: PianoLIT iOS v2 handoff
 status: draft
@@ -17,18 +17,18 @@ runtime:
     errors and side-effect-free reads. Synthetic account/token SQL writes were rolled
     back. Find my match remains disabled and unverified pending its separate deployment/media
     activation; expanded composer-pool acceptance is unchanged. No staging URL or
-    native-device acceptance is verified. Favorite folders were implemented and verified
-    locally on 2026-11-09, including concurrent writes on a disposable MySQL 8.4.2
-    instance. Their production receipt migration/deployment and native acceptance
-    remain pending. The earlier piece-detail production verification does not cover
-    its new favorite_writes_supported flag. Collections was production verified on
-    2026-11-11: HTTPS bearer boundary, shared catalog and featured identity, ordered
+    native-device acceptance is verified. My Pieces, Suggestions, favorite folders,
+    the favorite-write flag and protected folder eScores were production verified
+    on 2026-12-23. The November 9 receipt migration was already installed. Public
+    HTTPS authentication checks and synthetic production application tests passed.
+    All synthetic SQL changes were rolled back. Collections was production verified
+    on 2026-11-11: HTTPS bearer boundary, shared catalog and featured identity, ordered
     featured detail, regular membership locks, native piece navigation, and no history
     or analytics writes. Synthetic account and token rows were rolled back. Revision
     2026-11-11.2 was also production verified for book order, cover assets, availability,
     weekly suggestion order, catalog access and ordered category assignments. The
-    new piece duration field is implemented locally. Production deployment and duration
-    backfill are pending. Explore feed and filtered results were production verified
+    November 14 duration migration was installed and all 755 recording durations were
+    populated at verification. Explore feed and filtered results were production verified
     on 2026-11-17, including the legacy route, bearer errors, tag matches, highlights
     ordering and Harmony access through piece detail. Native acceptance remains pending.
     Score annotation reads and writes plus piece permission flags were production
@@ -48,6 +48,9 @@ entrypoints:
   piece_examples: examples/piece.md
   favorite_folders: screens/favorite-folders.yaml
   favorite_examples: examples/favorite-folders.md
+  my_pieces: screens/my-pieces.yaml
+  my_pieces_examples: examples/my-pieces.md
+  folder_palette: fixtures/folder-palette.json
   collections: screens/collections.yaml
   collections_examples: examples/collections.md
   explore: screens/explore.yaml
@@ -56,17 +59,17 @@ entrypoints:
   score_annotation_examples: examples/score-annotations.md
 files:
 - path: README.md
-  bytes: 11857
-  sha256: 1ffa8e469a3e342699067bb52c2478f6c855670607055a6eff9d79589bce1361
+  bytes: 12256
+  sha256: ca8b311cec241fa202c8f868057d06ce8315858067e8336cd872651fc5104bda
 - path: foundations.yaml
-  bytes: 5830
-  sha256: f5dd95d5709a522f35a7e44959ca7917c6510590e7a35438744b1625bea3bd2e
+  bytes: 5846
+  sha256: 6d5ff503ecffbbe434233e114355848db88abf10e1a5094ad4e911e2502db92e
 - path: ios-baseline.yaml
   bytes: 10384
   sha256: 3a26ddf1df6e7fdc7e992d2d629b57cd6ae7a16cd75763c7f20291165a28ebe0
 - path: openapi.yaml
-  bytes: 106850
-  sha256: b8c64bd89b2c7bea6a0a156def403caaf00ffbaa4cb557e76698c386aac82ea7
+  bytes: 131798
+  sha256: 68d4dcd54ca253a77ee391d9ba1245976b27240d7a93008fced470e0a11a6fc5
 - path: design.yaml
   bytes: 2740
   sha256: 094fef76502c95677b0f36acb9045d3930633257ee93192184b02ce896dbe330
@@ -83,8 +86,8 @@ files:
   bytes: 183
   sha256: 28b67a3a1694e2f2e92c75066870b0d385e149b2fad0e335545de84f038510e6
 - path: examples/PianoLITV2Client.swift
-  bytes: 28428
-  sha256: de37cfcce9414a331aac984a60b40cb6aa267d13516e74ef64b0b03a53273d92
+  bytes: 36028
+  sha256: 28d5968e9a8516fd7cd811d7eeb8e526d03fbdbc52b6f3f85367a91deecb0c02
 - path: screens/find-my-match.yaml
   bytes: 4284
   sha256: f673b463d8b521c1a5e225c5904fa9b914444b1753c82de8d2bcd802e90a11c2
@@ -98,11 +101,11 @@ files:
   bytes: 5928
   sha256: 58cbef35113e5af7ed0022aec1e5fdf1f34211feea84d9f9c841138da1a0eb14
 - path: screens/piece.yaml
-  bytes: 5195
-  sha256: a38f519b9fac77946a2af3b75decc93fb7da146edc5a907eee5cf9dd8e023c7b
+  bytes: 5175
+  sha256: 5a6e7732dcdd4f18217242fdadc0dc73c8f036b454f935b2a798fc5ca3a80f82
 - path: examples/piece.md
-  bytes: 7277
-  sha256: ab9f75f012f6065271b17bf7352f60817ced7fa159cd0d833ab04acfabe41703
+  bytes: 7343
+  sha256: 1fd72ee1409d666308396545fc4a0b421f722f1d9085069c65bbe058cd073bbc
 - path: fixtures/piece-full.json
   bytes: 13044
   sha256: c7d496b31ac8b79c007fdfaa7e6bf4ad6928c5f8d91df4523807516524f8bca3
@@ -110,23 +113,65 @@ files:
   bytes: 12769
   sha256: b7e1a749a2bbacb848c4dfba765fc1907d01a757f343a875165205f1b7f5b4de
 - path: screens/favorite-folders.yaml
-  bytes: 3238
-  sha256: bfd38805ee3a4e4d9943d04cc27b76d9b23735cfecb274307223de9fe9cf499d
+  bytes: 3281
+  sha256: ddad0dc89a8b163b8e1eec0f21293d3cd7143d1636b0d1ed243a7559a7b3253f
 - path: examples/favorite-folders.md
-  bytes: 10543
-  sha256: ad5b9995d98499fe0611514b6f44d3a277e60ad636bfba41484f0974b3a8cf67
+  bytes: 10533
+  sha256: f6ec7e08dc7e00b0358533a09b0fef8973cd7e0a7f375d7f613672b3238b7bee
 - path: fixtures/favorite-folders-flow.json
-  bytes: 7708
-  sha256: 77ce0d8924c5dc4e6da7303ebc4f82de0ca6789377ab56d4bc74230fc3860e86
+  bytes: 8680
+  sha256: 89627fec3f5b5aa4846b1402856cb8bfc7fe14e12143825a83053471da585a84
 - path: fixtures/favorite-folders-errors.json
   bytes: 3064
   sha256: cef027c84c232abefb06952601bd8e8ae15bda8ed9cdeb027647f6c2d7e61ee5
+- path: screens/my-pieces.yaml
+  bytes: 2412
+  sha256: bc45a114b1e3c3b682c4452bcde35de9e57d9aebe3b4108016fc3b8ffadaff3f
+- path: examples/my-pieces.md
+  bytes: 17565
+  sha256: 2758d29da5d459032e63cb72e3e275e8e8ec40acd89edf73dfc644f916dfaebb
+- path: fixtures/folder-palette.json
+  bytes: 2795
+  sha256: a4a9625032cf629c9e41c7bbdd8079c0bdf5d5995b0b707acb15b3599c315621
+- path: fixtures/my-pieces-conflict.json
+  bytes: 213
+  sha256: e42848b66501102da91f885768ea788d6a3f39f772019940fecb10220553798d
+- path: fixtures/my-pieces-created.json
+  bytes: 440
+  sha256: 406e380fd338baf4b750782da1f5c373679fcb6d36eeb65bd82014421dba1c04
+- path: fixtures/my-pieces-deleted.json
+  bytes: 199
+  sha256: 7b4b90918e483aa9df19e1c851293555dda7b40accc7b55b3af3039e6d87c880
+- path: fixtures/my-pieces-empty.json
+  bytes: 226
+  sha256: 5e13427e7003e171066728be5334fe2276c76d8be01e0e86204c7c4bbebc80d6
+- path: fixtures/my-pieces-escore.json
+  bytes: 898
+  sha256: e037b3e716e33c0ce99cb54d2b82d0599c557010e6593ccbea70986cbc958e83
+- path: fixtures/my-pieces-folder.json
+  bytes: 4466
+  sha256: 1bec3e220319f33128acbbfe5e07d32f75457d328481b966299adca54114346e
+- path: fixtures/my-pieces-invalid.json
+  bytes: 290
+  sha256: 6c0de4617b66e589b46bcc7f0f4d91b95301117edadb09047c6fe333049a0e7e
+- path: fixtures/my-pieces-limited.json
+  bytes: 14150
+  sha256: caedd02450bdfdfa3f2b75eb09c4f160267f3178e01d938a57133dc64764f11b
+- path: fixtures/my-pieces-suggestions-empty.json
+  bytes: 170
+  sha256: 084d8da45294928e5fb66fa2ee78f94c2328f33d5153ea3b8d86821ffe7a037a
+- path: fixtures/my-pieces-suggestions.json
+  bytes: 16125
+  sha256: 7f9cdc5cfde49e93364914635c408222635b552af99aaf2131301de10c03a6aa
+- path: fixtures/my-pieces.json
+  bytes: 4867
+  sha256: 82e49ae980f544c98fe79562bd13573e5184238eed4cc206aebd2e8de1f556ce
 - path: screens/collections.yaml
-  bytes: 2271
-  sha256: 8768ac2778bf38b8d171cd5463ee392a29d858cff6d295301cafc3faa6555527
+  bytes: 2292
+  sha256: 236bad2f82106c1bb9b97248612d262d25494e4e6920ec241c93e2f8c961ff60
 - path: examples/collections.md
-  bytes: 10203
-  sha256: f393f32641337f7a8367c1817c2c381621726c83fd769ef6b7bb2bb7a627f814
+  bytes: 9897
+  sha256: 42fcf55cfc57d9cf03d8da1e7b22ecf6e7a4130b219956888674efcf7f5adcc2
 - path: fixtures/collections-catalog.json
   bytes: 3910
   sha256: b157abc6461ab6cb433de6825ecafb4eab06f8f70d70edf480aa62702fae4ad5
@@ -209,11 +254,20 @@ features:
 - id: favorite_folders
   document: screens/favorite-folders.yaml
   status: draft
-  backend_status: implemented_locally
+  backend_status: production_verified
   ios_status: pending_integration
   depends_on:
   - foundations
   - piece
+- id: my_pieces
+  document: screens/my-pieces.yaml
+  status: draft
+  backend_status: production_verified
+  ios_status: pending_integration
+  depends_on:
+  - foundations
+  - piece
+  - favorite_folders
 - id: collections
   document: screens/collections.yaml
   status: draft
@@ -261,9 +315,9 @@ consumer_rules:
 - Find my match endpoints in this revision are implemented locally, not production
   verified. Preserve the completed native steps 1–4 and replace their data/calculations
   only; connect mood and the native piece target after deployment verification.
-- Favorite-folder operations and the enabled piece-detail favorite-write flag are
-  implemented locally in this revision. Deploy the receipt migration/code and verify
-  HTTPS before native integration against production; see examples/favorite-folders.md.
+- Load the entire library from GET /my-pieces and load GET /my-pieces/suggestions
+  independently. Keep the piece-specific heart picker. See examples/my-pieces.md for
+  folder changes, If-Match, playback, palette values and protected eScores.
 - For the Collections tab use the dedicated catalog and detail endpoints with the
   same v2 bearer. See examples/collections.md for the membership lock, piece navigation
   and removed Follow a path flow.
@@ -273,6 +327,16 @@ consumer_rules:
   the account, piece, score version, fingerprint and revision together. Follow examples/score-annotations.md
   for conflicts and export permissions.
 changelog:
+- revision: 2026-12-23.2
+  changes:
+  - Added complete account libraries, website Suggestions, folder detail, colors,
+    edits, deletion and saved ordering.
+  - Added revision preconditions and retryable eScore generation with short-lived
+    signed PDF access.
+  - Added the My Pieces Swift adapter, OpenAPI 1.9.0, website palette and 11 synthetic
+    response fixtures.
+  - Verified production routes, favorite writes, receipts and recording duration coverage.
+    Staging and device checks remain pending.
 - revision: 2026-12-23.1
   changes:
   - Shared score annotations and optimistic revisions across the web editor and native
@@ -385,4 +449,4 @@ changelog:
   - Established the handoff format, shared API proposals and compatibility boundaries.
   - Inventoried Discover against the current web implementation.
   - No runtime endpoints, migrations, Swift changes or deployment in this revision.
-base_path: revisions/2026-12-23.1/
+base_path: revisions/2026-12-23.2/

@@ -1,0 +1,122 @@
+{
+  "sky": {
+    "tab": "#cfe3ff",
+    "body": "#e9f2ff",
+    "border": "#d8e8ff",
+    "text": "#566478",
+    "button": "#cfe3ff",
+    "button_text": "#335586",
+    "button_hover": "#c3d8f5",
+    "button_text_hover": "#2c4a73"
+  },
+  "cream": {
+    "tab": "#f3e8cc",
+    "body": "#faf5e8",
+    "border": "#f5ecd5",
+    "text": "#60656a",
+    "button": "#f3e8cc",
+    "button_text": "#726440",
+    "button_hover": "#e9ddc1",
+    "button_text_hover": "#625637"
+  },
+  "mint": {
+    "tab": "#cfe9e1",
+    "body": "#e9f5f2",
+    "border": "#d8ede6",
+    "text": "#566570",
+    "button": "#cfe9e1",
+    "button_text": "#49675e",
+    "button_hover": "#c4dfd7",
+    "button_text_hover": "#3f5850"
+  },
+  "lavender": {
+    "tab": "#dcd8fc",
+    "body": "#efedfe",
+    "border": "#e2dffd",
+    "text": "#5a6078",
+    "button": "#dcd8fc",
+    "button_text": "#423982",
+    "button_hover": "#d0cbf2",
+    "button_text_hover": "#393270"
+  },
+  "peach": {
+    "tab": "#f8ddca",
+    "body": "#fcf0e7",
+    "border": "#f9e3d4",
+    "text": "#62626a",
+    "button": "#f8ddca",
+    "button_text": "#79553b",
+    "button_hover": "#eed2bf",
+    "button_text_hover": "#684933"
+  },
+  "rose": {
+    "tab": "#f2d5e1",
+    "body": "#f9ecf2",
+    "border": "#f4dde6",
+    "text": "#606070",
+    "button": "#f2d5e1",
+    "button_text": "#714557",
+    "button_hover": "#e8c9d6",
+    "button_text_hover": "#613c4b"
+  },
+  "aqua": {
+    "tab": "#cde8ef",
+    "body": "#e9f5f8",
+    "border": "#d6ecf2",
+    "text": "#556574",
+    "button": "#cde8ef",
+    "button_text": "#44656d",
+    "button_hover": "#c2dee5",
+    "button_text_hover": "#3a565e"
+  },
+  "butter": {
+    "tab": "#f3edc4",
+    "body": "#faf7e4",
+    "border": "#f5f0cf",
+    "text": "#606668",
+    "button": "#f3edc4",
+    "button_text": "#726b3e",
+    "button_hover": "#e9e3b9",
+    "button_text_hover": "#615c35"
+  },
+  "sage": {
+    "tab": "#dce7cb",
+    "body": "#eff4e8",
+    "border": "#e2ebd4",
+    "text": "#5a656a",
+    "button": "#dce7cb",
+    "button_text": "#5a6548",
+    "button_hover": "#d2ddc1",
+    "button_text_hover": "#4d563e"
+  },
+  "lilac": {
+    "tab": "#e9d8f0",
+    "body": "#f5edf8",
+    "border": "#eddff3",
+    "text": "#5d6074",
+    "button": "#e9d8f0",
+    "button_text": "#63496d",
+    "button_hover": "#decde6",
+    "button_text_hover": "#553f5e"
+  },
+  "periwinkle": {
+    "tab": "#d5dff5",
+    "body": "#ecf1fb",
+    "border": "#dde5f7",
+    "text": "#586276",
+    "button": "#d5dff5",
+    "button_text": "#425275",
+    "button_hover": "#c9d4eb",
+    "button_text_hover": "#394765"
+  },
+  "terracotta": {
+    "tab": "#eedbd2",
+    "body": "#f7efeb",
+    "border": "#f1e1da",
+    "text": "#5f616c",
+    "button": "#eedbd2",
+    "button_text": "#6c5347",
+    "button_hover": "#e4d0c7",
+    "button_text_hover": "#5c473d"
+  }
+}

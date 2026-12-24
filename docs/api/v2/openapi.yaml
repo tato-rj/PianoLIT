@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
-  title: PianoLIT mobile API v2 — Discover, Explore, Collections, piece detail, score annotations, favorite folders and Find my match
-  version: 1.8.0
+  title: PianoLIT mobile API v2 — Discover, Explore, Collections, piece detail, score annotations, My Pieces, favorite folders and Find my match
+  version: 1.9.0
   description: Independent v2 login and Discover. Web and v2 share App\Services\Discover\Feed.
     Legacy /api routes remain supported indefinitely. Deployment/native verification
     is recorded in the manifest; downloading this specification does not authenticate
@@ -10,17 +10,17 @@ info:
     match operations are implemented locally and disabled until media preparation
     and deployment verification. Piece detail uses the shared Pieces\PageContent,
     WebTimeline, PieceRecommendations and native bearer identity. Favorite-folder writes
-    reuse website records and limits; they are implemented locally with deployment pending.
+    and My Pieces use the same records, limits, Suggestions and eScore generator as the website.
     Collections uses the shared web catalog, book series, weekly selections and categories with native bearer access.
 servers:
 - url: https://pianolit.com/api/v2
   description: Login, Discover, confirmed piece-open history, piece detail, Collections and Explore
-    are live. Score annotations were verified on 2026-12-23. Match-tour activation, expanded
+    are live. My Pieces, favorite writes and score annotations were verified on 2026-12-23. Match-tour activation, expanded
     composer-pool acceptance and native/staging verification remain separate.
 security:
 - MobileBearer: []
 x-handoff:
-  revision: 2026-12-23.1
+  revision: 2026-12-23.2
   status: draft
   implemented: true
   native_integration: pending
@@ -163,12 +163,345 @@ paths:
           $ref: '#/components/responses/CollectionRateLimited'
         '500':
           $ref: '#/components/responses/CollectionServerError'
+  /my-pieces:
+    get:
+      operationId: myPiecesV2
+      summary: Load all owned folders and all saved rows
+      description: No parameters, cursors or history writes. Name then folder ID. Each pieces array uses saved
+        order then membership ID. Includes empty folders. See examples/my-pieces.md.
+      responses:
+        '200':
+          description: Current account state or completed result. Private, no-store.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyPiecesResponse'
+        '401':
+          $ref: '#/components/responses/LibrarySignIn'
+        '403':
+          $ref: '#/components/responses/LibraryForbidden'
+        '422':
+          $ref: '#/components/responses/LibraryInvalid'
+        '429':
+          $ref: '#/components/responses/LibraryThrottle'
+        '500':
+          $ref: '#/components/responses/LibraryFailure'
+  /my-pieces/suggestions:
+    get:
+      operationId: myPiecesSuggestionsV2
+      summary: Load website Suggestions independently
+      description: No parameters or pagination. Up to ten items in display order. Empty when unavailable.
+      responses:
+        '200':
+          description: Current account state or completed result. Private, no-store.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyPiecesSuggestionsResponse'
+        '401':
+          $ref: '#/components/responses/LibrarySignIn'
+        '422':
+          $ref: '#/components/responses/LibraryInvalid'
+        '429':
+          $ref: '#/components/responses/LibraryThrottle'
+        '500':
+          $ref: '#/components/responses/LibraryFailure'
+  /favorite-folders/{folder}:
+    parameters:
+    - name: folder
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Identifier'
+    get:
+      operationId: favoriteFolderV2
+      summary: Refresh one complete folder
+      description: Load after a conflict or external change.
+      responses:
+        '200':
+          description: Current account state or completed result. Private, no-store.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyPiecesFolderResponse'
+        '401':
+          $ref: '#/components/responses/LibrarySignIn'
+        '403':
+          $ref: '#/components/responses/LibraryForbidden'
+        '404':
+          $ref: '#/components/responses/LibraryMissing'
+        '422':
+          $ref: '#/components/responses/LibraryInvalid'
+        '429':
+          $ref: '#/components/responses/LibraryThrottle'
+        '500':
+          $ref: '#/components/responses/LibraryFailure'
+    patch:
+      operationId: updateFavoriteFolderV2
+      summary: Rename or recolor a folder
+      description: Send at least one field. Omitted values remain unchanged.
+      parameters:
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[^"]+"$
+        description: Quote the last read opaque revision. Wildcards and weak validators fail.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FolderPatchRequest'
+            example:
+              name: Recital
+              color: aqua
+      responses:
+        '200':
+          description: Current account state or completed result. Private, no-store.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyPiecesFolderResponse'
+        '401':
+          $ref: '#/components/responses/LibrarySignIn'
+        '403':
+          $ref: '#/components/responses/LibraryForbidden'
+        '404':
+          $ref: '#/components/responses/LibraryMissing'
+        '412':
+          $ref: '#/components/responses/LibraryStale'
+        '422':
+          $ref: '#/components/responses/LibraryInvalid'
+        '428':
+          $ref: '#/components/responses/LibraryRequired'
+        '429':
+          $ref: '#/components/responses/LibraryThrottle'
+        '500':
+          $ref: '#/components/responses/LibraryFailure'
+    delete:
+      operationId: deleteFavoriteFolderV2
+      summary: Delete a folder and its memberships
+      description: Confirm on device. No body. Preserves original pieces and other folders.
+      parameters:
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[^"]+"$
+        description: Quote the last read opaque revision. Wildcards and weak validators fail.
+      responses:
+        '200':
+          description: Current account state or completed result. Private, no-store.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FolderDeletedResponse'
+        '401':
+          $ref: '#/components/responses/LibrarySignIn'
+        '404':
+          $ref: '#/components/responses/LibraryMissing'
+        '412':
+          $ref: '#/components/responses/LibraryStale'
+        '422':
+          $ref: '#/components/responses/LibraryInvalid'
+        '428':
+          $ref: '#/components/responses/LibraryRequired'
+        '429':
+          $ref: '#/components/responses/LibraryThrottle'
+        '500':
+          $ref: '#/components/responses/LibraryFailure'
+  /favorite-folders/{folder}/order:
+    parameters:
+    - name: folder
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Identifier'
+    put:
+      operationId: reorderFavoriteFolderV2
+      summary: Save the full piece order atomically
+      description: Include every visible piece ID exactly once. Empty folders have no reorder action.
+      parameters:
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[^"]+"$
+        description: Quote the last read opaque revision. Wildcards and weak validators fail.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FolderOrderRequest'
+            example:
+              piece_ids:
+              - '2'
+              - '1'
+      responses:
+        '200':
+          description: Current account state or completed result. Private, no-store.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyPiecesFolderResponse'
+        '401':
+          $ref: '#/components/responses/LibrarySignIn'
+        '403':
+          $ref: '#/components/responses/LibraryForbidden'
+        '404':
+          $ref: '#/components/responses/LibraryMissing'
+        '412':
+          $ref: '#/components/responses/LibraryStale'
+        '422':
+          $ref: '#/components/responses/LibraryInvalid'
+        '428':
+          $ref: '#/components/responses/LibraryRequired'
+        '429':
+          $ref: '#/components/responses/LibraryThrottle'
+        '500':
+          $ref: '#/components/responses/LibraryFailure'
+  /favorite-folders/{folder}/escore:
+    parameters:
+    - name: folder
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Identifier'
+    post:
+      operationId: createFolderEscoreV2
+      summary: Generate a preview or final eScore
+      description: Synchronous, at most 10 submissions per minute and 64 MiB of source PDFs. Confirm the ordered
+        selection before generating. A preview and final export use different UUIDs.
+      parameters:
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[^"]+"$
+        description: Quote the last read opaque revision. Wildcards and weak validators fail.
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: Use the same UUID only for identical retries within the 15-minute result lifetime.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FolderEscoreRequest'
+            example:
+              title: Recital
+              piece_ids:
+              - '2'
+              - '1'
+              blank_pages: true
+              page_size: a4
+      responses:
+        '200':
+          description: Current account state or completed result. Private, no-store.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FolderEscoreResponse'
+        '401':
+          $ref: '#/components/responses/LibrarySignIn'
+        '403':
+          $ref: '#/components/responses/LibraryForbidden'
+        '404':
+          $ref: '#/components/responses/LibraryMissing'
+        '409':
+          $ref: '#/components/responses/LibraryExportConflict'
+        '412':
+          $ref: '#/components/responses/LibraryStale'
+        '422':
+          $ref: '#/components/responses/LibraryInvalid'
+        '428':
+          $ref: '#/components/responses/LibraryRequired'
+        '429':
+          $ref: '#/components/responses/LibraryThrottle'
+        '500':
+          $ref: '#/components/responses/LibraryFailure'
+        '503':
+          $ref: '#/components/responses/LibraryUnavailable'
+  /folder-escores/{asset}:
+    get:
+      operationId: downloadFolderEscoreV2
+      summary: Fetch the signed result without bearer credentials
+      description: Use the exact download_url. The server rechecks the signature, folder revision, owner access
+        and current source versions.
+      security: []
+      parameters:
+      - name: asset
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+      - name: nonce
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: expires
+        in: query
+        required: true
+        schema:
+          type: integer
+      - name: signature
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Private PDF. Inline for previews and attachment for final exports.
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '403':
+          description: invalid_escore_link for an invalid or expired signature, escore_forbidden or favorites_locked
+            for withdrawn rights.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          $ref: '#/components/responses/LibraryMissing'
+        '409':
+          description: escore_changed. Source or eligibility changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '410':
+          description: escore_expired. Request a fresh result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '412':
+          $ref: '#/components/responses/LibraryStale'
+        '429':
+          $ref: '#/components/responses/LibraryThrottle'
+        '500':
+          $ref: '#/components/responses/LibraryFailure'
   /favorite-folders:
     get:
       operationId: listFavoriteFoldersV2
       summary: List every owned folder and selected-piece state
       description: Bearer only. Includes empty folders ordered by name then ID; no history/analytics writes.
-        Same shared records as website. Implemented locally, production deployment pending.
+        Same shared records as website. Production verified. See /my-pieces for the full library.
       parameters:
       - in: query
         name: piece_id
@@ -225,12 +558,11 @@ paths:
       summary: Create a folder and optionally save one piece atomically
       description: Bearer only; rejects unknown body properties. Trim name before validation (3–36 characters,
         unique per account). Same website account limits. Optional account-scoped UUID Idempotency-Key active
-        for 24 hours from success; normalized name + optional piece ID determines payload identity. Same
+        for 24 hours from success; identity includes trimmed name, optional piece ID and explicit color. Same
         key/data returns original folder with current state and 201, never reapplying later removals; deleted/non-owned
         folder gives 404. Different data gives 409. Failed requests consume no key. After expiry a new request
         is subject to name uniqueness/quotas. Without key no replay guarantee. Favorite writes share 30
-        requests/minute/account plus the outer v2 limiter. Deploy receipt migration before code; locally
-        implemented only. See examples/favorite-folders.md.
+        requests/minute/account plus the outer v2 limiter. Omit color for the shared web default. See examples/favorite-folders.md.
       parameters:
       - in: header
         name: Idempotency-Key
@@ -327,7 +659,7 @@ paths:
         counts. Checks folder ownership on every request; never affects another folder. Already-present
         PUT succeeds under lowered quotas; DELETE bypasses addition restrictions. Shared owner lock and
         membership uniqueness prevent duplicate records. 30 writes/minute/account plus outer v2 limit; removals
-        are still throttled. Locally implemented; deployment pending.
+        are still throttled.
       requestBody:
         required: false
         content:
@@ -393,7 +725,7 @@ paths:
         counts. Checks folder ownership on every request; never affects another folder. Already-present
         PUT succeeds under lowered quotas; DELETE bypasses addition restrictions. Shared owner lock and
         membership uniqueness prevent duplicate records. 30 writes/minute/account plus outer v2 limit; removals
-        are still throttled. Locally implemented; deployment pending.
+        are still throttled.
       requestBody:
         required: false
         content:
@@ -1309,6 +1641,73 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
 components:
   responses:
+    LibrarySignIn:
+      description: unauthenticated. Recover the existing sign-in.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    LibraryForbidden:
+      description: favorite_folders_blocked, favorite_saves_blocked, favorites_locked, escore_forbidden or no_eligible_scores.
+        Keep the session.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    LibraryMissing:
+      description: not_found. Missing or unowned folder or piece. Malformed paths may give request_failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    LibraryExportConflict:
+      description: idempotency_conflict, escore_busy or escore_changed. See the eScore retry rules.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    LibraryStale:
+      description: folder_conflict. Reload the folder before further changes.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    LibraryInvalid:
+      description: invalid_request with field errors. Export can also return escore_too_large or escore_unavailable.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    LibraryRequired:
+      description: precondition_required. Send the quoted folder revision.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    LibraryThrottle:
+      description: rate_limited. Honor Retry-After.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+      headers:
+        Retry-After:
+          description: Seconds before retry.
+          schema:
+            type: integer
+            minimum: 1
+    LibraryFailure:
+      description: server_error. Retry later.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    LibraryUnavailable:
+      description: escore_unavailable. Result storage failed. Retry later.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
     ScoreAccessDenied:
       description: score_access_denied. The signed-in account cannot read this score. Retain the session.
       content:
@@ -2988,6 +3387,444 @@ components:
             suzuki:
               type: string
               nullable: true
+    FolderColor:
+      type: string
+      enum:
+      - sky
+      - cream
+      - mint
+      - lavender
+      - peach
+      - rose
+      - aqua
+      - butter
+      - sage
+      - lilac
+      - periwinkle
+      - terracotta
+      description: Use the named sRGB values from fixtures/folder-palette.json.
+    FolderRevision:
+      type: string
+      description: Opaque folder version. Send the entire value inside double quotes in If-Match.
+    MyPiecesSummary:
+      allOf:
+      - $ref: '#/components/schemas/PieceSummary'
+      - type: object
+        required:
+        - duration_seconds
+        - preview_title
+        - display_title
+        - level_label
+        - level_color
+        - is_favorited
+        - favorite_folder_ids
+        - can_play_audio
+        - can_include_in_escore
+        - escore_exclusion
+        properties:
+          preview_title:
+            type: string
+          display_title:
+            type: string
+          level_label:
+            type: string
+            nullable: true
+          level_color:
+            type: string
+            nullable: true
+          is_favorited:
+            type: boolean
+          favorite_folder_ids:
+            type: array
+            items:
+              $ref: '#/components/schemas/Identifier'
+            uniqueItems: true
+          can_play_audio:
+            type: boolean
+          can_include_in_escore:
+            type: boolean
+          escore_exclusion:
+            type: string
+            nullable: true
+            enum:
+            - missing_score
+            - external_score
+            - export_blocked
+            - escore_forbidden
+            - favorites_locked
+            - null
+    MyPiecesFolder:
+      type: object
+      required:
+      - id
+      - name
+      - color
+      - updated_at
+      - revision
+      - piece_count
+      - can_edit
+      - can_delete
+      - can_add_piece
+      - can_reorder
+      - can_play_all
+      - can_create_escore
+      - escore_defaults
+      - pieces
+      properties:
+        id:
+          $ref: '#/components/schemas/Identifier'
+        name:
+          type: string
+        color:
+          $ref: '#/components/schemas/FolderColor'
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+        revision:
+          $ref: '#/components/schemas/FolderRevision'
+        piece_count:
+          type: integer
+          minimum: 0
+        can_edit:
+          type: boolean
+        can_delete:
+          type: boolean
+        can_add_piece:
+          type: boolean
+        can_reorder:
+          type: boolean
+        can_play_all:
+          type: boolean
+        can_create_escore:
+          type: boolean
+        escore_defaults:
+          $ref: '#/components/schemas/FolderEscoreDefaults'
+        pieces:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyPiecesSummary'
+      description: One account folder with every visible piece in saved order. A folder may be empty.
+    MyPiecesResponse:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          type: object
+          required:
+          - folder_count
+          - piece_count
+          - can_create_folder
+          - default_folder_color
+          - folders
+          properties:
+            folder_count:
+              type: integer
+              minimum: 0
+            piece_count:
+              type: integer
+              minimum: 0
+              description: Sum of folder counts, including multiple saves of one piece.
+            can_create_folder:
+              type: boolean
+            default_folder_color:
+              $ref: '#/components/schemas/FolderColor'
+            folders:
+              type: array
+              items:
+                $ref: '#/components/schemas/MyPiecesFolder'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+    MyPiecesSuggestionsResponse:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          type: object
+          required:
+          - personalization_enabled
+          - piece_count
+          - pieces
+          properties:
+            personalization_enabled:
+              type: boolean
+            piece_count:
+              type: integer
+              minimum: 0
+            pieces:
+              type: array
+              items:
+                $ref: '#/components/schemas/MyPiecesSummary'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+    MyPiecesFolderResponse:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          type: object
+          required:
+          - folder
+          properties:
+            folder:
+              $ref: '#/components/schemas/MyPiecesFolder'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+    FolderPatchRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 36
+          description: Trimmed, unique per account.
+        color:
+          $ref: '#/components/schemas/FolderColor'
+    FolderOrderRequest:
+      type: object
+      required:
+      - piece_ids
+      properties:
+        piece_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/Identifier'
+          minItems: 1
+          uniqueItems: true
+      additionalProperties: false
+    FolderDeletedResponse:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          type: object
+          required:
+          - deleted_folder_id
+          - folder_count
+          - piece_count
+          - can_create_folder
+          properties:
+            deleted_folder_id:
+              $ref: '#/components/schemas/Identifier'
+            folder_count:
+              type: integer
+              minimum: 0
+            piece_count:
+              type: integer
+              minimum: 0
+            can_create_folder:
+              type: boolean
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+    FolderEscoreDefaults:
+      type: object
+      required:
+      - title
+      - subtitle
+      - comment
+      - bottom_text
+      - color
+      - edition_notes
+      - cover_style
+      - page_size
+      - title_page
+      - page_numbers
+      - composer_names
+      - include_edition
+      - blank_pages
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        subtitle:
+          type: string
+          maxLength: 160
+        comment:
+          type: string
+          maxLength: 600
+        bottom_text:
+          type: string
+          maxLength: 160
+        color:
+          type: string
+          pattern: ^#[0-9a-fA-F]{6}$
+        edition_notes:
+          type: string
+          maxLength: 4000
+        cover_style:
+          type: string
+          enum:
+          - modern
+          - reference
+        page_size:
+          type: string
+          enum:
+          - letter
+          - a4
+        title_page:
+          type: boolean
+        page_numbers:
+          type: boolean
+        composer_names:
+          type: boolean
+        include_edition:
+          type: boolean
+        blank_pages:
+          type: boolean
+    FolderEscoreRequest:
+      type: object
+      required:
+      - title
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        subtitle:
+          type: string
+          maxLength: 160
+          nullable: true
+        comment:
+          type: string
+          maxLength: 600
+          nullable: true
+        bottom_text:
+          type: string
+          maxLength: 160
+          nullable: true
+        color:
+          type: string
+          pattern: ^#[0-9a-fA-F]{6}$
+          nullable: true
+        edition_notes:
+          type: string
+          maxLength: 4000
+          nullable: true
+        cover_style:
+          type: string
+          enum:
+          - modern
+          - reference
+        page_size:
+          type: string
+          enum:
+          - letter
+          - a4
+        title_page:
+          type: boolean
+        page_numbers:
+          type: boolean
+        composer_names:
+          type: boolean
+        include_edition:
+          type: boolean
+        blank_pages:
+          type: boolean
+        preview:
+          type: boolean
+          default: false
+        piece_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/Identifier'
+          minItems: 1
+          uniqueItems: true
+          maxItems: 1000
+          description: Ordered eligible subset. Omit for all eligible pieces in saved order.
+      additionalProperties: false
+      description: Start from escore_defaults. A blank optional text field clears it. The server supplies the creator.
+    FolderEscoreResponse:
+      type: object
+      required:
+      - data
+      - meta
+      properties:
+        data:
+          type: object
+          required:
+          - filename
+          - expires_at
+          - download_url
+          - preview
+          - pages
+          - entries
+          - sections
+          properties:
+            filename:
+              type: string
+            expires_at:
+              type: string
+              format: date-time
+            download_url:
+              type: string
+              format: uri
+              description: Opaque 15-minute signed HTTPS URL. Use as returned, without the bearer.
+            preview:
+              type: boolean
+            pages:
+              type: integer
+              minimum: 0
+            entries:
+              type: array
+              items:
+                type: object
+                required:
+                - id
+                - title
+                - composer
+                - pages
+                - start
+                properties:
+                  id:
+                    $ref: '#/components/schemas/Identifier'
+                  title:
+                    type: string
+                  composer:
+                    type: string
+                  pages:
+                    type: integer
+                    minimum: 0
+                  start:
+                    type: integer
+                    minimum: 1
+                    description: Absolute one-based PDF page.
+            sections:
+              type: object
+              required:
+              - cover
+              - title
+              - index
+              - edition
+              - blank
+              properties:
+                cover:
+                  type: integer
+                  minimum: 0
+                title:
+                  type: integer
+                  minimum: 0
+                index:
+                  type: integer
+                  minimum: 0
+                edition:
+                  type: integer
+                  minimum: 0
+                blank:
+                  type: integer
+                  minimum: 0
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
     FavoriteFolderForPiece:
       type: object
       required:
@@ -3009,11 +3846,17 @@ components:
     FavoriteFolderChange:
       type: object
       required:
+      - color
+      - revision
       - id
       - name
       - piece_count
       - has_piece
       properties:
+        color:
+          $ref: '#/components/schemas/FolderColor'
+        revision:
+          $ref: '#/components/schemas/FolderRevision'
         id:
           type: string
           pattern: ^[1-9][0-9]*$
@@ -3031,6 +3874,8 @@ components:
       required:
       - name
       properties:
+        color:
+          $ref: '#/components/schemas/FolderColor'
         name:
           type: string
           minLength: 3
